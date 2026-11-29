@@ -1,3 +1,14 @@
+# 0.12.1
+
+- Eksperymentalne modele laboratorium w porównaniu prognoz i produkcji oraz raporcie godzinowym; nadal 0% wpływu na wynik i Auto.
+- Pogoda w osobnej zakładce lewego menu.
+- Trwałe opisy cykli, wyszukiwanie programów oraz ręczny podział połączonych cykli bez zmiany sumy energii.
+
+- Wariant „Teraz” w dodatkowych porównaniach planowania i na karcie HA: najbliższy dopuszczalny kwadrans, z istniejącym buforem zatwierdzenia i wszystkimi ograniczeniami sprzętu.
+- Przy porównywalnym koszcie i pokryciu całego planu także w ostrożnym scenariuszu wybieramy wcześniejszy start. Większy zapas później nie opóźnia już dostatecznie pokrytego cyklu.
+- Zapas mocy sprawdzany w aktywnych odcinkach pięciominutowych, łącznie dla domu i urządzeń. Sam godzinowy bilans energii nie wystarcza. Minimalny zapas w W dostępny w szczegółach karty.
+- Wspólna reguła aplikacji i karty, wcześniejszy początkowy Auto przy remisie; zasady przeplanowania zatwierdzonych planów pozostają zachowane. Aktualizacja instrukcji i testy scenariuszy granicznych.
+
 # 0.12.0
 
 - Pogoda PV Lab: inwentaryzacja encji weather, trwałe archiwum prognoz i dostępności oraz osobne pomiary odniesienia. Czas pobrania nie jest czasem wydania; braki nie są zerami.

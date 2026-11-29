@@ -5,13 +5,13 @@ import {rankDevice,reservations} from './optimizer.mjs';
 const H=3600000,Q=900000;
 const nextDay=day=>new Date(Date.parse(day+'T12:00:00Z')+24*H).toISOString().slice(0,10);
 export function comparisonRequests(f,range,c,settings,now=range.earliest){
- const requests=[];
+ const requests=[];const first=Math.ceil(Math.max(now+60000,range.earliest)/Q)*Q;if(range.earliest<=now&&first<range.latest)requests.push({kind:'now',day:localParts(first,c.timezone).date,label:'Teraz',at:first,windowStart:now,windowEnd:first+Q,ongoing:true,note:'Najbliższy dopuszczalny kwadrans; wszystkie ograniczenia urządzeń pozostają aktywne.',reason:null});
  for(let day=localParts(range.earliest,c.timezone).date;day<=localParts(range.latest-1,c.timezone).date;day=nextDay(day)){
   const [start,end]=dayBounds(day,c.timezone),month=Number(day.slice(5,7)),windows=settings.tariff.summerMonths.includes(month)?settings.tariff.summerOffPeak:settings.tariff.winterOffPeak;
   const window=windows.filter(w=>w[0]>=360&&w[0]<1080).sort((a,b)=>a[0]-b[0])[0],minute=window?.[0];
   let at=Number.isFinite(minute)?parseLocalInput(day+'T'+String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0'),c.timezone):null;
   if(at!==null)at=Math.ceil(at/Q)*Q;
-  const windowStart=at,windowEnd=window?(window[1]===1440?end:parseLocalInput(day+'T'+String(Math.floor(window[1]/60)).padStart(2,'0')+':'+String(window[1]%60).padStart(2,'0'),c.timezone)):null,first=Math.ceil(Math.max(now,range.earliest)/Q)*Q;
+  const windowStart=at,windowEnd=window?(window[1]===1440?end:parseLocalInput(day+'T'+String(Math.floor(window[1]/60)).padStart(2,'0')+':'+String(window[1]%60).padStart(2,'0'),c.timezone)):null,first=Math.ceil(Math.max(now+60000,range.earliest)/Q)*Q;
   if(at!==null&&first>at&&first<windowEnd)at=first;
   requests.push({kind:'cheap',day,label:'Start tania strefa',at,windowStart,windowEnd,ongoing:at!==windowStart,note:at!==null&&tariffZone(at,settings.tariff,c.timezone).holiday?'Cały dzień w taniej strefie — bez dodatkowej zmiany ceny.':'',reason:at===null?'Brak dziennego okna taniej strefy w konfiguracji.':null});
   const hours=new Map();

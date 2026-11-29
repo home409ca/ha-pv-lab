@@ -1,3 +1,4 @@
+import {comparePlanPreference,sufficientPower} from '../public/tariff-preference.js';
 import {preferTariffStart} from './tariff-preference.mjs';
 import {compareAutoPlans,riskCost} from './auto-policy.mjs';
 import {comparisonRequests,buildComparisonPlans} from './planning-comparisons.mjs';
@@ -54,23 +55,20 @@ export function expandUnified(input,c,library,optimizer,now){
 }
 const rounded=v=>Math.round(v*1e8);
 export const PLAN_COST_TOLERANCE=.05;
-export function compareCostPlans(a,b,cheapest,tolerance=PLAN_COST_TOLERANCE){
- const eligible=p=>rounded(p.cost)<=rounded(cheapest+tolerance),ae=eligible(a),be=eligible(b);
- if(ae!==be)return ae?-1:1;
- return (ae?rounded(b.surplusKWh)-rounded(a.surplusKWh)||rounded(a.pessimisticCost)-rounded(b.pessimisticCost):0)||rounded(a.cost)-rounded(b.cost)||rounded(b.surplusKWh)-rounded(a.surplusKWh)||rounded(a.additionalImportKWh)-rounded(b.additionalImportKWh)||a.start-b.start;
-}
+export const compareCostPlans=comparePlanPreference;
+function powerMargin(ctx,slots){let minimumHeadroomW=Infinity,minimumStressHeadroomW=Infinity;for(const [at,kWh] of slots){const slot=ctx.slots.get(at);minimumHeadroomW=Math.min(minimumHeadroomW,-(slot.net[0]+kWh)*12000);minimumStressHeadroomW=Math.min(minimumStressHeadroomW,-(slot.net[2]+kWh)*12000);}return {minimumHeadroomW:Number.isFinite(minimumHeadroomW)?minimumHeadroomW:null,minimumStressHeadroomW:Number.isFinite(minimumStressHeadroomW)?minimumStressHeadroomW:null,stressPeakImportW:Number.isFinite(minimumStressHeadroomW)?Math.max(0,-minimumStressHeadroomW):null};}
 function metrics(ctx,assignments){
  const r=reservations(ctx,assignments);let additionalImportKWh=0,lostExportKWh=0,physicalImportKWh=0,gridCost=0,opportunityCost=0,surplusKWh=0,minimumSurplusKWh=Infinity;
  for(const [id,kWh] of r.groups){const g=ctx.groups.get(id),di=Math.max(0,g.net[0]+kWh)-Math.max(0,g.net[0]),de=Math.max(0,-g.net[0])-Math.max(0,-g.net[0]-kWh);const spare=Math.max(0,-g.net[0]-kWh);surplusKWh+=spare;minimumSurplusKWh=Math.min(minimumSurplusKWh,spare);additionalImportKWh+=di;lostExportKWh+=de;gridCost+=di*g.price.buy;opportunityCost+=de*g.price.sell;}
  for(const [at,kWh] of r.slots){const net=ctx.slots.get(at).net[0];physicalImportKWh+=Math.max(0,net+kWh)-Math.max(0,net);}
- return {...r,surplusKWh,minimumSurplusKWh:Number.isFinite(minimumSurplusKWh)?minimumSurplusKWh:0,additionalImportKWh,lostExportKWh,physicalImportKWh,balancingKWh:ctx.s.balanceMode==='instant'?0:Math.max(0,physicalImportKWh-additionalImportKWh),gridCost,opportunityCost,cost:r.costs[0],optimisticCost:Math.min(...r.costs),pessimisticCost:Math.max(...r.costs),objective:r.costs[0]+ctx.s.riskWeight*(Math.max(...r.costs)-r.costs[0])};
+ return {...r,...powerMargin(ctx,r.slots),surplusKWh,minimumSurplusKWh:Number.isFinite(minimumSurplusKWh)?minimumSurplusKWh:0,additionalImportKWh,lostExportKWh,physicalImportKWh,balancingKWh:ctx.s.balanceMode==='instant'?0:Math.max(0,physicalImportKWh-additionalImportKWh),gridCost,opportunityCost,cost:r.costs[0],optimisticCost:Math.min(...r.costs),pessimisticCost:Math.max(...r.costs),objective:r.costs[0]+ctx.s.riskWeight*(Math.max(...r.costs)-r.costs[0])};
 }
 function search(ctx,prepared,objective,comparisons=[]){
- const cmp=(a,b)=>(ctx.autoRisk&&objective==='cost'?rounded(riskCost(a))-rounded(riskCost(b)):0)||rounded(a[objective==='pv'?'additionalImportKWh':'cost'])-rounded(b[objective==='pv'?'additionalImportKWh':'cost'])||(objective==='cost'||a.additionalImportKWh<1e-8&&b.additionalImportKWh<1e-8?rounded(b.surplusKWh)-rounded(a.surplusKWh):0)||rounded(a.additionalImportKWh)-rounded(b.additionalImportKWh)||rounded((a.pessimisticCost??a.cost)) - rounded((b.pessimisticCost??b.cost))||(objective==='pv'?rounded(a.physicalImportKWh)-rounded(b.physicalImportKWh):0)||a.start-b.start;
+ const cmp=(a,b)=>(ctx.autoRisk&&objective==='cost'?rounded(riskCost(a))-rounded(riskCost(b)):0)||rounded(a[objective==='pv'?'additionalImportKWh':'cost'])-rounded(b[objective==='pv'?'additionalImportKWh':'cost'])||Number(sufficientPower(b))-Number(sufficientPower(a))||(sufficientPower(a)&&sufficientPower(b)?a.start-b.start:0)||(objective==='cost'||a.additionalImportKWh<1e-8&&b.additionalImportKWh<1e-8?rounded(b.surplusKWh)-rounded(a.surplusKWh):0)||rounded(a.additionalImportKWh)-rounded(b.additionalImportKWh)||rounded((a.pessimisticCost??a.cost)) - rounded((b.pessimisticCost??b.cost))||(objective==='pv'?rounded(a.physicalImportKWh)-rounded(b.physicalImportKWh):0)||a.start-b.start;
  const margin=(item,option,reserved)=>{const used=new Map(reserved.groups);item.curve.wh.forEach((wh,i)=>{const id=ctx.slots.get(option.start+i*STEP).group;used.set(id,(used.get(id)||0)+wh/1000);});return [...used].reduce((sum,[id,kWh])=>sum+Math.max(0,-ctx.groups.get(id).net[0]-kWh),0);};
- const rank=(item,assigned)=>{ctx.unifiedRanks??=new Map();const key=item.device.id+'|'+assigned.map(a=>a.device.id+':'+a.start).sort().join(','),cached=ctx.unifiedRanks.get(key);if(cached)return [...cached].sort(cmp);const reserved=reservations(ctx,assigned),rows=rankDevice(ctx,item.device,item.curve,reserved).map(r=>({...r,surplusKWh:margin(item,r,reserved)}));if(ctx.unifiedRanks.size<32)ctx.unifiedRanks.set(key,rows);return [...rows].sort(cmp);};
+ const rank=(item,assigned)=>{ctx.unifiedRanks??=new Map();const key=item.device.id+'|'+assigned.map(a=>a.device.id+':'+a.start).sort().join(','),cached=ctx.unifiedRanks.get(key);if(cached)return [...cached].sort(cmp);const reserved=reservations(ctx,assigned),rows=rankDevice(ctx,item.device,item.curve,reserved).map(r=>{const used=new Map(reserved.slots);item.curve.wh.forEach((wh,i)=>{const at=r.start+i*STEP;used.set(at,(used.get(at)||0)+wh/1000);});return {...r,...powerMargin(ctx,used),surplusKWh:margin(item,r,reserved)};});if(ctx.unifiedRanks.size<32)ctx.unifiedRanks.set(key,rows);return [...rows].sort(cmp);};
  const evaluatedPlans=new WeakMap(),evaluate=p=>{if(!evaluatedPlans.has(p))evaluatedPlans.set(p,metrics(ctx,p));return evaluatedPlans.get(p);};
- const compare=(a,b)=>{if(a.length!==b.length)return b.length-a.length;return cmp({...evaluate(a),start:Math.max(0,...a.map(a=>a.start+a.curve.duration))},{...evaluate(b),start:Math.max(0,...b.map(a=>a.start+a.curve.duration))});};
+ const compare=(a,b)=>{if(a.length!==b.length)return b.length-a.length;return cmp({...evaluate(a),start:Math.min(...a.map(a=>a.start))},{...evaluate(b),start:Math.min(...b.map(a=>a.start))});};
  const base=[...prepared].sort((a,b)=>a.device.deadline-b.device.deadline||b.curve.duration-a.curve.duration||a.device.id.localeCompare(b.device.id));
  const orders=[base,[...base].sort((a,b)=>b.device.priority-a.device.priority),[...base].reverse(),[...base].sort((a,b)=>b.curve.kWh-a.curve.kWh)];
  for(let i=1;i<Math.min(base.length,5);i++)orders.push([...base.slice(i),...base.slice(0,i)]);
@@ -81,7 +79,7 @@ function search(ctx,prepared,objective,comparisons=[]){
   const assigned=[];
   for(const item of order){const choices=rank(item,assigned);evaluated+=choices.length;const best=choices[assigned.length===0?Math.min(seed,choices.length-1):0];if(best)assigned.push({...item,start:best.start});}
   remember(assigned);
-  for(let pass=0;pass<2;pass++)for(const item of order){const old=assigned.find(a=>a.device.id===item.device.id),others=assigned.filter(a=>a!==old),choices=rank(item,others);evaluated+=choices.length;const best=choices[0];if(!best)continue;if(!old)assigned.push({...item,start:best.start});else{const reserved=reservations(ctx,others),before=candidate(ctx,item.device,item.curve,old.start,reserved);before.surplusKWh=margin(item,before,reserved);if(cmp({...best,start:0},{...before,start:0})<0)old.start=best.start;}}
+  for(let pass=0;pass<2;pass++)for(const item of order){const old=assigned.find(a=>a.device.id===item.device.id),others=assigned.filter(a=>a!==old),choices=rank(item,others);evaluated+=choices.length;const best=choices[0];if(!best)continue;if(!old)assigned.push({...item,start:best.start});else{const reserved=reservations(ctx,others),before=candidate(ctx,item.device,item.curve,old.start,reserved);before.surplusKWh=margin(item,before,reserved);Object.assign(before,powerMargin(ctx,reservations(ctx,assigned).slots));if(cmp({...best,start:0},{...before,start:0})<0)old.start=best.start;}}
   remember(assigned);
  }
  // A single appliance is cheap to scan exhaustively: keep every legal 15-minute start.
@@ -90,7 +88,7 @@ function search(ctx,prepared,objective,comparisons=[]){
  for(const order of prepared.length===1?[]:[base,[...base].reverse()])for(const timing of ['early','late']){const assigned=[];for(const item of order){const choices=rank(item,assigned);evaluated+=choices.length;choices.sort((a,b)=>timing==='early'?a.start-b.start:b.start-a.start);if(choices[0])assigned.push({...item,start:choices[0].start});}remember(assigned);}
  const pool=[...found.values()],complete=Math.max(0,...pool.map(p=>p.length)),cheapest=Math.min(...pool.filter(p=>p.length===complete).map(p=>evaluate(p).cost));
  // Anchor the tolerance to one cheapest complete plan; pairwise tolerances are not transitive.
- const finalCompare=objective==='cost'?(a,b)=>b.length-a.length||compareCostPlans({...evaluate(a),start:Math.max(0,...a.map(x=>x.start+x.curve.duration))},{...evaluate(b),start:Math.max(0,...b.map(x=>x.start+x.curve.duration))},cheapest):compare;
+ const finalCompare=objective==='cost'?(a,b)=>b.length-a.length||compareCostPlans({...evaluate(a),start:Math.min(...a.map(x=>x.start))},{...evaluate(b),start:Math.min(...b.map(x=>x.start))},cheapest):compare;
  const plans=selectDiverseSchedules(pool,finalCompare,evaluate,10);return {plans,pool,evaluate,compare:finalCompare,evaluated,distinct:found.size,cheapestFoundCost:cheapest};
 }
 function materialize(ctx,prepared,assignments,objective,stats,range){
@@ -102,6 +100,7 @@ function materialize(ctx,prepared,assignments,objective,stats,range){
 }
 export function planUnified(f,samples,c,input,optimizer,load,live,states,model,library,now=Date.now(),activity=null,options={}){
  input=validateUnified(input,c,library,optimizer);const {settings,range}=expandUnified(input,c,library,optimizer,now),ctx=buildContext(f,samples,c,settings,load,live,states,model,now);
+ for(const d of settings.devices)d.earliest=Math.max(d.earliest??now,now+60000);
  applyRunningAppliances(ctx,activity);ctx.activity=activity;ctx.autoRisk=options.auto===true;
  for(const device of settings.devices){const running=activity?.devices.find(d=>d.powerEntity===device.powerEntity);if(running&&running.status!=='idle')device.earliest=Math.max(device.earliest??now,running.blockedUntil);}
  const prepared=settings.devices.map(device=>({device:{...device,_resource:device.powerEntity||input.entries.find(e=>e.id===device.id.slice(0,device.id.lastIndexOf('_')))?.id||device.id},curve:deviceCurve(device,library)}));
