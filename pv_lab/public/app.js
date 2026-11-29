@@ -29,7 +29,7 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const n=(x,d=2)=>x===null||x===undefined||!Number.isFinite(x)?'—':new Intl.NumberFormat('pl-PL',{maximumFractionDigits:d,minimumFractionDigits:d}).format(x);
 const date=t=>new Intl.DateTimeFormat('pl-PL',{timeZone:data?.config.timezone||'Europe/Warsaw',dateStyle:'short',timeStyle:'short'}).format(t);
 const localDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:data.config.timezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
-const name=id=>data.config.providers.find(p=>p.id===id)?.name||id;
+const name=id=>id==='ml'?'ML — eksperyment':data.config.providers.find(p=>p.id===id)?.name||id;
 function toast(message){$('#toast').textContent=message;$('#toast').hidden=false;setTimeout(()=>$('#toast').hidden=true,6000);}
 async function api(path,body){const res=await fetch('./api/'+path,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json','X-PV-Lab':'1'},body:body===undefined?undefined:JSON.stringify(body)});const value=await res.json();if(!res.ok)throw new Error(value.error||'Nie udało się wykonać operacji.');return value;}
 async function load(){if(loading)return;loading=true;try{const requestedDemo=demo;const result=await api('view'+(requestedDemo?'?demo=1':''));if(requestedDemo!==demo){loading=false;return load();}data=result;const uiVersion=document.querySelector('meta[name="pv-lab-ui-version"]')?.content;if(uiVersion&&data.version!==uiVersion){location.reload();return;}demo=!!data.demo;render();}catch(e){toast(e.message);}finally{loading=false;}}

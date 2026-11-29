@@ -1,3 +1,9 @@
+# 0.12.2
+
+- ML w tabeli godzinowej, ocenach „Czy PV Lab poprawia wynik?” i błędach na wspólnych godzinach; nadal 0% wpływu na wynik i Auto.
+- Ranking dostawców pogody z odróżnieniem wyniku wstępnego od potwierdzonej przewagi; przełączniki widoczności linii.
+- Wizualny podział cyklu: wybór granic przez słupki 5-minutowe, kolorowe części z czasem i energią przed zapisem, bez utraty pomiarów.
+
 # 0.12.1
 
 - Eksperymentalne modele laboratorium w porównaniu prognoz i produkcji oraz raporcie godzinowym; nadal 0% wpływu na wynik i Auto.

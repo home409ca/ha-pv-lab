@@ -1,8 +1,8 @@
 # PV Lab — pełna instrukcja użytkownika
 
-<!-- pv-lab-manual-version: 0.12.1 -->
+<!-- pv-lab-manual-version: 0.12.2 -->
 
-**Wersja aplikacji i instrukcji: 0.12.1.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
+**Wersja aplikacji i instrukcji: 0.12.2.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
 
 ## 1. Cel i zasada działania
 
@@ -1332,6 +1332,29 @@ Komentarz jest częścią trwałego zapisu cyklu w appliance-profiles.json i kop
 
 ### 30.3. Ręczny podział połączonych programów
 
-Pod wybranym cyklem rozwiń „Podziel cykl”. Podaj minuty od jego początku, co 5 minut, np. „60, 125”, i zatwierdź podział. Powstaną trzy osobne części. Punkty muszą leżeć wewnątrz cyklu; dozwolonych jest do 20 punktów. Używamy zapisanego przebiegu 5-minutowego, więc nie odtwarzamy dokładniejszej chwili przełączenia programu. Suma energii i zakres czasu części są identyczne z oryginałem, także z pauzami między programami. Każda część dziedziczy opis, który można później zmienić.
+Pod wybranym cyklem rozwiń „Obejrzyj i podziel cykl”. Zobaczysz cały zapis mocy ze skalą W i godzinami. Każdy słupek to do 5 minut. Kliknij słupek, od którego zaczyna się następny program; ponowne kliknięcie usuwa granicę. Kolory i numery oznaczają osobne cykle, a pod wykresem widzisz ich zakres, czas i energię. Możesz przewijać dłuższy wykres poziomo. Nie wpisujesz minut z pamięci. Po sprawdzeniu wybierz „Zapisz … osobne cykle” i potwierdź. Dozwolonych jest do 20 granic między słupkami. Używamy zapisanego przebiegu 5-minutowego, więc nie odtwarzamy dokładniejszej chwili przełączenia programu. Suma energii i zakres czasu części są identyczne z oryginałem, także z pauzami między programami. Każda część dziedziczy opis, który można później zmienić.
 
 Oryginał zastępujemy częściami i oznaczamy jako świadomie zastąpiony, aby ponowny import nie połączył ich z powrotem. Zapisane już profile pozostają bez zmian; nowy profil buduj z właściwych części. Osobny przyrost licznika i chwilowy szczyt mocy części są nieznane i oznaczane kreską. Średnia moc oraz energia wynikają z zachowanego przebiegu. To ręczna korekta granic cykli, nie automatyczne rozpoznawanie nazw programów.
+
+
+## 31. ML w ocenach, ranking pogody i wizualny podział (0.12.2)
+
+### 31.1. ML w tabeli godzinowej i ocenach
+
+Eksperymentalna prognoza ML jest widoczna w „Porównanie prognoz i produkcji”, „Prognoza godzina po godzinie” oraz „Prognoza a produkcja”. Jej udział w końcowej prognozie, Energii i Auto nadal wynosi 0%. Tabela godzinowa pokazuje ML w tej samej jednostce kWh, z tym samym oznaczaniem najlepszej i najgorszej prognozy po zakończeniu godziny. W trwającej godzinie częściowej produkcji nie porównujemy z prognozą pełnej godziny.
+
+W „Czy PV Lab poprawia wynik?” każdy horyzont ma dodatkowe porównanie z ML na wspólnych zapisanych godzinach. Gdy mamy wspólne godziny z ML, to porównanie jest główną tabelą. Starsze podsumowanie dostawców pozostaje pod „Pełna dostępna historia bez ML”; nie ograniczamy go do krótkiej historii nowego źródła. Stosujemy wybraną karę za niedoszacowanie, tak samo jak w pozostałych ocenach. Nie pokazujemy pełnej doby ML, jeśli brakuje choć jednej wymaganej godziny produkcyjnej. Godziny z innego zestawu dostępnych źródeł tworzą osobne grupy, których nie należy porównywać jak jednego rankingu.
+
+„Średni błąd na wspólnych godzinach wybranego zakresu” uwzględnia ML, gdy ma zapis sprzed początku godziny i pomiar, wraz z kompletem włączonych dostawców. Wszystkie słupki tego porównania są wtedy liczone na tych samych godzinach. Gdy takich godzin nie ma, widoczne pozostaje dotychczasowe porównanie i informacja o oczekiwaniu na ML. Te oceny wykorzystują ostatnie 7 dni dostępnego szczegółowego raportu. Szersze archiwum obserwacji ML pozostaje w sekcji laboratoryjnej; nie odtwarzamy prognoz dostawców po fakcie.
+
+### 31.2. Ranking dostawców pogody i widoczność linii
+
+W zakładce Pogoda ranking dostawców dotyczy wybranego parametru i wyprzedzenia. Dostawcy są ułożeni od najniższego średniego błędu bezwzględnego MAE na wspólnych godzinach względem jednego czujnika. Remis oznacza to samo miejsce. Warianty mieszane pozostają w rozwijanej sekcji „Szczegóły ocen i wariantów pogody”; nie są udawane jako niezależni dostawcy.
+
+Najniższy błąd w próbie nie oznacza jeszcze potwierdzonej przewagi. Taką przewagę oznaczamy dopiero po spełnieniu dotychczasowych warunków: sprawdzony czujnik, co najmniej 14 dni i 100 godzin oraz przedział różnicy błędów potwierdzający przewagę. Bez właściwego pomiaru nie ogłaszamy zwycięzcy. Przy niezweryfikowanym czujniku wynik jest pomocniczy. Dostępność danych pozostaje osobną informacją od trafności.
+
+Przełączniki przy wykresie włączają i wyłączają linie poszczególnych źródeł oraz Pogody PV Lab. Zmieniają wyłącznie prezentację; pobieranie, archiwizacja, oceny oraz publikowana encja weather.pv_lab pozostają zgodne z zapisanymi ustawieniami. Włączenie źródła do pobierania zmieniasz w osobnym formularzu ustawień pogody.
+
+### 31.3. Podział cyklu na wykresie
+
+Szczegółowy sposób wyboru granic i zachowania historii opisano w rozdziale 30.3. Wykres jest ładowany dopiero po rozwinięciu wybranego cyklu, aby długa lista zapisów nie spowalniała aplikacji. Wysokość słupka oznacza średnią moc w danym odcinku, a jego szerokość odpowiada jednemu zapisanemu odcinkowi do 5 minut. Końcowy niepełny odcinek zachowuje rzeczywisty czas i energię. Przerwy między programami można przydzielić do wybranej części; nie usuwamy z nich energii i nie zgadujemy nazw programów. Opisy części edytujesz po zapisaniu podziału.

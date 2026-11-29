@@ -111,7 +111,7 @@ export function annotateAnalysisCycles(analysis,ids,comment){
 
 export function splitAnalysisCycle(analysis,id,minutes){
  const cycle=analysis?.cycles?.find(c=>c.id===id);
- if(!cycle||cycle.stepMinutes!==5||!Array.isArray(cycle.wh)||cycle.wh.some(w=>!Number.isFinite(w)||w<0))throw new Error('Brak poprawnego przebiegu tego cyklu.');
+ if(!cycle||(cycle.stepMinutes??5)!==5||!Array.isArray(cycle.wh)||cycle.wh.some(w=>!Number.isFinite(w)||w<0))throw new Error('Brak poprawnego przebiegu tego cyklu.');
  if(!Array.isArray(minutes)||!minutes.length||minutes.length>20||minutes.some(m=>!Number.isInteger(m)||m<=0||m%5||m*60000>=cycle.end-cycle.start)||new Set(minutes).size!==minutes.length)throw new Error('Podaj różne minuty podziału od startu, co 5 minut, wewnątrz cyklu.');
  const cuts=[0,...minutes.slice().sort((a,b)=>a-b).map(m=>m/5),cycle.wh.length],contextKey=cycle.contextKey||analysisContext(analysis);
  const parts=cuts.slice(0,-1).map((bin,i)=>{const wh=cycle.wh.slice(bin,cuts[i+1]),start=cycle.start+bin*300000,end=i===cuts.length-2?cycle.end:cycle.start+cuts[i+1]*300000;return {...cycle,id:cycle.id+':part:'+start,start,end,durationMinutes:(end-start)/60000,wh,energyKWh:wh.reduce((a,b)=>a+b,0)/1000,meterKWh:null,peakW:null,contextKey,splitFrom:cycle.id,comment:cycle.comment||'',warning:'Podział ręczny. Energia z zapisanego przebiegu 5 min; brak osobnego przyrostu licznika i szczytu chwilowego.'};});

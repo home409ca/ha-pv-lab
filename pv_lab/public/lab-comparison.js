@@ -1,3 +1,4 @@
+import {comparisonCohorts} from './report-summary.js';
 // Display-only: no provider registration, forecast weights, planner or Auto dependencies.
 const H=3600000;
 export const labMethods=[['ml','ML — eksperyment','#f28bc4'],['weather','Model pogody — eksperyment','#e9d16f'],['nowcast','Korekta bieżąca — eksperyment','#66bfb0'],['band','Przedział niepewności — mediana','#c5a57c']];
@@ -17,4 +18,14 @@ export function renderLabReport(d,h,mode,from,to){
  const day=[...new Set(records.map(r=>r.date))].at(-1),series=day?labSeries(d.forecastLab,day,mode,'kWh',Object.fromEntries(labMethods.map(([id])=>['lab_'+id,true])),d.config.timezone):[];
  if(day){const rows=records.filter(r=>r.date===day);series.unshift({label:'PV Lab zapisane',color:'#bcf46b',maxGapMs:H,points:rows.map(r=>({x:r.start+H/2,y:r.baseline}))},{label:'Produkcja',color:'#72b8ff',maxGapMs:H,points:rows.map(r=>({x:r.start+H/2,y:r.actual}))});}
  return h.card('Laboratorium a produkcja','Eksperymenty, bez udziału w końcowej prognozie i Auto. Ten sam tryb oceny i zakres dat co powyżej.',`<p class="hint">${mode==='day_ahead'?'Plan na jutro':'Prognoza bieżąca sprzed godziny'}. Błąd każdej metody porównujemy z PV Lab wyłącznie na tych samych godzinach z pomiarem. Poszczególne metody mogą mieć różne pokrycie, więc to nie wspólny ranking dostawców. Nie odtwarzamy wcześniejszych prognoz z nowych odczytów.</p><div class="table-scroll"><table><thead><tr><th>Model</th><th>Wspólne godziny</th><th>Średni błąd modelu</th><th>Błąd PV Lab na tych samych godzinach</th></tr></thead><tbody>${summary}</tbody></table></div>${day?`<h3>Ostatni zapisany dzień: ${h.esc(day)}</h3>`+h.plot(series,{unit:'kWh',hourRanges:true,max:Math.max(.1,...series.flatMap(s=>s.points).filter(p=>Number.isFinite(p.y)).map(p=>p.y))*1.12}):'<p class="hint">Brak zapisanych prognoz w tym zakresie. Dane pojawią się po ich otrzymaniu i zakończeniu godziny.</p>'}<details><summary>Godziny i oryginalne zapisy (${records.length})</summary><div class="table-scroll"><table><thead><tr><th>Godzina</th><th>Zapis</th><th>Produkcja</th><th>PV Lab</th>${labMethods.map(([,label])=>`<th>${h.esc(label)}</th>`).join('')}</tr></thead><tbody>${[...records].reverse().map(r=>`<tr><td>${h.date(r.start)} → ${h.date(r.start+H)}</td><td>${h.date(r.issuedAt)}</td><td>${h.n(r.actual,3)} kWh</td><td>${h.n(r.baseline,3)} kWh</td>${labMethods.map(([id])=>`<td>${h.n(r.predictions?.[id]?.p50,3)} kWh</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`);
+}
+
+export function mlSharedHours(d,mode,from='',to='9999'){
+ const ml=new Map(labRecords(d.forecastLab,mode,from,to).map(r=>[r.start,r]));
+ return (d.reports?.hours||[]).filter(r=>r.mode===mode&&r.date>=from&&r.date<=to&&Number.isFinite(r.actualKWh)&&Number.isFinite(ml.get(r.start)?.predictions?.ml?.p50)&&['pv_lab',...(r.providers||[])].every(id=>Number.isFinite(r.predictions?.[id]))).map(r=>({...r,providers:[...(r.providers||[]),'ml'],predictions:{...r.predictions,ml:ml.get(r.start).predictions.ml.p50}}));
+}
+export function mlSharedCohorts(d,mode,from,to,underWeight=.5){
+ const records=mlSharedHours(d,mode,from,to),cohorts=comparisonCohorts(records,{hourly:true,underWeight}),days=(d.reports?.days||[]).filter(r=>r.mode===mode&&r.date>=from&&r.date<=to);
+ for(const [key,scores] of Object.entries(cohorts)){const ids=key.split('|');for(const day of days){const rows=records.filter(r=>r.date===day.date&&['pv_lab',...r.providers].sort().join('|')===key);if(!day.expectedHours||rows.length!==day.expectedHours)continue;const actual=rows.reduce((n,r)=>n+r.actualKWh,0);for(const id of ids){scores[id].dailyN++;scores[id].dailyAbsErrorKWh+=Math.abs(rows.reduce((n,r)=>n+r.predictions[id],0)-actual);}}}
+ return cohorts;
 }
