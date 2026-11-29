@@ -1,8 +1,8 @@
 # PV Lab — pełna instrukcja użytkownika
 
-<!-- pv-lab-manual-version: 0.12.2 -->
+<!-- pv-lab-manual-version: 0.12.3 -->
 
-**Wersja aplikacji i instrukcji: 0.12.2.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
+**Wersja aplikacji i instrukcji: 0.12.3.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
 
 ## 1. Cel i zasada działania
 
@@ -1358,3 +1358,34 @@ Przełączniki przy wykresie włączają i wyłączają linie poszczególnych ź
 ### 31.3. Podział cyklu na wykresie
 
 Szczegółowy sposób wyboru granic i zachowania historii opisano w rozdziale 30.3. Wykres jest ładowany dopiero po rozwinięciu wybranego cyklu, aby długa lista zapisów nie spowalniała aplikacji. Wysokość słupka oznacza średnią moc w danym odcinku, a jego szerokość odpowiada jednemu zapisanemu odcinkowi do 5 minut. Końcowy niepełny odcinek zachowuje rzeczywisty czas i energię. Przerwy między programami można przydzielić do wybranej części; nie usuwamy z nich energii i nie zgadujemy nazw programów. Opisy części edytujesz po zapisaniu podziału.
+
+
+## 32. Historyczna prognoza pogody a pomiar (0.12.3)
+
+### 32.1. Gdzie znaleźć analizę
+
+W zakładce Pogoda wybierz „Prognoza a pomiar — historia”. Przycisk przewija do sekcji „Pogoda: prognoza a pomiar”, znajdującej się pod bieżącymi źródłami. Wybierz dzień, parametr i wyprzedzenie zapisanej prognozy. Przeglądarka korzysta z ostatnich 92 dni ocen załadowanych z trwałego archiwum oraz oczekujących godzin. Starsze pliki pozostają na dysku i są w pełnym eksporcie pogody; ta aktualizacja niczego nie usuwa.
+
+Lista zawiera dni, dla których zachował się zapis, także bez pomiaru. Nie pobieramy historycznej prognozy od dostawcy po fakcie i nie tworzymy jej z obecnego modelu. Puste archiwum oznacza oczekiwanie na pierwsze zapisy. Dane zgromadzone od uruchomienia archiwizacji pogody są od razu dostępne, również po ponownym uruchomieniu aplikacji.
+
+### 32.2. Wyprzedzenie i oryginalne wersje
+
+Przedziały 1–6, 6–24, 24–48 i 48+ oznaczają godziny między odczytem a prognozowaną godziną. Dla każdego przedziału zachowujemy ostatnią wersję odczytaną w jego granicach. Wersja 24–48 godzin nie jest zastępowana aktualizacją na godzinę przed. To nie jeden wspólny plan wydany o stałej godzinie poprzedniego wieczoru: poszczególne godziny mogą mieć różne momenty odczytu, jawnie widoczne w tabeli.
+
+„Wersja prognozy” pokazuje czas odczytu, a po rozwinięciu czas odczytu każdego dostawcy, czas wydania (lub „czas nieznany”) i model (lub jego brak). Czasu odczytu nie przedstawiamy jako daty wydania przez dostawcę. Przy zmianach źródeł, ich interpretacji albo czujnika wybierzesz osobno konfigurację archiwum. Różnych konfiguracji nie mieszamy w jednej tabeli. Domyślnie wybieramy bieżącą konfigurację, jeśli występuje w danym dniu, a w przeciwnym razie ostatnią dostępną konfigurację tamtego dnia.
+
+### 32.3. Wykres i tabela godzinowa
+
+Wykres pokazuje prognozy poszczególnych dostawców i pomiar odniesienia. Skala pionowa dopasowuje się do wartości, także dla ciśnienia i ujemnych temperatur; opad, promieniowanie i prędkość wiatru zachowują początek w zerze, kierunek wiatru 0–360 stopni, a procenty nie wykraczają poza 0–100. To samo dopasowanie działa na bieżącym wykresie pogody. Linie można ukrywać niezależnie, bez zmiany archiwizacji, uczenia, publikacji pogody czy danych używanych w rankingu. Temperatura, wilgotność, ciśnienie i podobne wielkości są porównywane na początek godziny, z odczytem referencyjnym wykonanym w jej pierwszych pięciu minutach. Opad jest sumą za godzinę, a promieniowanie średnią w godzinie; punkty tych parametrów są w środku przedziału. Nie przesuwamy pomiaru o godzinę, aby sztucznie dopasować linię.
+
+Tabela pokazuje tę samą prognozę i pomiar oraz podpisany błąd dla każdego dostawcy: plus oznacza zawyżenie, minus niedoszacowanie. Błąd wyliczamy dopiero dla zakończonej i rozliczonej godziny z odpowiednim pomiarem. Trwające godziny i oczekiwanie na archiwalny pomiar są opisane osobno. Dla kierunku wiatru stosujemy krótszy łuk od −180 do 180 stopni. Wilgotność i zachmurzenie mają błędy w punktach procentowych, a nie procentach względnych. Kreska jest brakiem danych; rzeczywiste zero pozostaje zerem.
+
+### 32.4. Czy dostawca się sprawdził
+
+„Błąd dostawców na wspólnych godzinach tego dnia” porównuje wszystkie źródła z tabeli na dokładnie tych samych zakończonych godzinach, z pomiarem i kompletem prognoz. Pokazuje średni błąd bezwzględny MAE, średni podpisany błąd i liczbę godzin. Kolejność zaczyna się od najmniejszego MAE. Ukrycie linii nie zmienia zestawu porównywanych godzin. Gdy brakuje wspólnego zestawu, nie ogłaszamy zwycięzcy, ale pozostają dostępne pojedyncze pomiary i błędy w tabeli.
+
+To ocena danego dnia, a nie potwierdzona przewaga wielodniowa. Ranking z zakładki Pogoda nadal wymaga dotychczasowych warunków liczebności i jakości. Czujnik regionalny, np. paczkomat, jest oznaczany jako regionalny. Niepotwierdzony montaż czujnika oznacza pomocniczą ocenę, nie naukę nowych wag. Bez pomiaru temperatury, opadu czy promieniowania nie można dowieść trafności tej wielkości na podstawie samej pogody z innej usługi ani produkcji PV.
+
+### 32.5. Wydajność i wpływ na działanie
+
+Szczegóły wybranego dnia są pobierane dopiero po otwarciu sekcji Pogoda. Zmiana parametru albo ukrycie linii wykorzystuje już pobrany dzień. W zwykłym odświeżaniu całego PV Lab przesyłamy tylko listę dni, nie pełne archiwum pogodowe. Przy błędzie odczytu można ponowić odczyt archiwum. Ta analiza jest wyłącznie odczytem: nie poprawia dawnych prognoz i nie zmienia końcowej prognozy PV, Auto, wag pogody ani wyboru źródła publikowanego w weather.pv_lab.

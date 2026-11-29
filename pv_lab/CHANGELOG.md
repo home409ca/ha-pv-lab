@@ -1,3 +1,10 @@
+# 0.12.3
+
+- Historia pogody: wykres oryginalnych prognoz dostawców i pomiarów dla minionych dni.
+- Osobne wyprzedzenia 1–6, 6–24, 24–48 i 48+ godzin oraz konfiguracje archiwum.
+- Tabela godzina po godzinie, podpisane błędy i MAE dostawców na wspólnych pomiarach.
+- Jawne braki pomiarów, jakość i pochodzenie czujnika oraz czas odczytu i wydania prognozy; bez wpływu na PV i Auto.
+
 # 0.12.2
 
 - ML w tabeli godzinowej, ocenach „Czy PV Lab poprawia wynik?” i błędach na wspólnych godzinach; nadal 0% wpływu na wynik i Auto.
