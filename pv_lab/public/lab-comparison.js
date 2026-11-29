@@ -29,3 +29,10 @@ export function mlSharedCohorts(d,mode,from,to,underWeight=.5){
  for(const [key,scores] of Object.entries(cohorts)){const ids=key.split('|');for(const day of days){const rows=records.filter(r=>r.date===day.date&&['pv_lab',...r.providers].sort().join('|')===key);if(!day.expectedHours||rows.length!==day.expectedHours)continue;const actual=rows.reduce((n,r)=>n+r.actualKWh,0);for(const id of ids){scores[id].dailyN++;scores[id].dailyAbsErrorKWh+=Math.abs(rows.reduce((n,r)=>n+r.predictions[id],0)-actual);}}}
  return cohorts;
 }
+
+// Two independent display samples: adding a new model never shortens the
+// established providers' sample. All members of each sample share every hour.
+export function forecastErrorGroups(d,mode,from,to){
+ const ids=['pv_lab',...(d.config?.providers||[]).filter(p=>p.enabled).map(p=>p.id)],base=(d.reports?.hours||[]).filter(r=>r.mode===mode&&r.date>=from&&r.date<=to&&Number.isFinite(r.actualKWh)&&ids.every(id=>Number.isFinite(r.predictions?.[id]))),ml=mlSharedHours(d,mode,from,to).filter(r=>ids.every(id=>Number.isFinite(r.predictions?.[id])));
+ return [[false,base,ids],[true,ml,[...ids,'ml']]].map(([withML,rows,members])=>{const dates=[...new Set(rows.map(r=>r.date))].sort();return {withML,from:dates[0]||null,to:dates.at(-1)||null,days:dates.length,hours:rows.length,scores:members.map(id=>({id,n:rows.length,mae:rows.length?rows.reduce((n,r)=>n+Math.abs(r.actualKWh-r.predictions[id]),0)/rows.length:null})).filter(s=>s.n).sort((a,b)=>a.mae-b.mae)};});
+}

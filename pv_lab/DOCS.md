@@ -1,8 +1,8 @@
 # PV Lab — pełna instrukcja użytkownika
 
-<!-- pv-lab-manual-version: 0.12.4 -->
+<!-- pv-lab-manual-version: 0.12.5 -->
 
-**Wersja aplikacji i instrukcji: 0.12.4.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
+**Wersja aplikacji i instrukcji: 0.12.5.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
 
 ## 1. Cel i zasada działania
 
@@ -1360,9 +1360,9 @@ Przełączniki przy wykresie włączają i wyłączają linie poszczególnych ź
 Szczegółowy sposób wyboru granic i zachowania historii opisano w rozdziale 30.3. Wykres jest ładowany dopiero po rozwinięciu wybranego cyklu, aby długa lista zapisów nie spowalniała aplikacji. Wysokość słupka oznacza średnią moc w danym odcinku, a jego szerokość odpowiada jednemu zapisanemu odcinkowi do 5 minut. Końcowy niepełny odcinek zachowuje rzeczywisty czas i energię. Przerwy między programami można przydzielić do wybranej części; nie usuwamy z nich energii i nie zgadujemy nazw programów. Opisy części edytujesz po zapisaniu podziału.
 
 
-## 32. Historyczna prognoza pogody a pomiar (0.12.4)
+## 32. Historyczna prognoza pogody a pomiar (0.12.5)
 
-### 32.1. Trzy oceniane wersje prognozy
+### 32.1. Pięć ocenianych wersji prognozy
 
 W zakładce Pogoda główna sekcja „Pogoda: prognoza a pomiar” jest na początku strony. Wybierasz dzień, parametr i wersję:
 
@@ -1371,6 +1371,8 @@ W zakładce Pogoda główna sekcja „Pogoda: prognoza a pomiar” jest na pocz�
 | Dwa dni wcześniej | Ostatni odczyt z dnia D−2, znany do godziny 20:00 czasu instalacji, dla każdej godziny dnia D. |
 | Dzień wcześniej | Ostatni odczyt z dnia D−1, znany do godziny 20:00 czasu instalacji, dla każdej godziny dnia D. |
 | Aktualna w tym dniu | Ostatni odczyt z dnia D, sprzed początku ocenianej godziny. Każda godzina może mieć inną wersję; to nie jeden stały plan z rana. |
+| Rano tego dnia | Ostatni odczyt z dnia D znany do 08:00, dla godzin od 08:00. |
+| Po południu tego dnia | Ostatni odczyt z dnia D znany do 14:00, dla godzin od 14:00. |
 
 To czas, w którym prognoza była znana PV Lab, nie dowód, że dostawca wydał ją dokładnie o 20:00. Jeśli ostatni odczyt był o 19:30, taki czas zobaczysz w szczegółach. Tam znajduje się też czas wydania przez dostawcę, jeśli HA go udostępnia; w przeciwnym razie „czas nieznany”. Dni liczymy kalendarzowo w strefie instalacji, z poprawną obsługą zmiany czasu. „Dwa dni wcześniej o 20:00” nie oznacza dokładnie 48 godzin przed każdym punktem dnia.
 
@@ -1382,7 +1384,7 @@ Starszy odczyt pogody zapisywał bieżącą temperaturę tylko w pierwszych pię
 
 Po uruchomieniu automatycznie uzupełniamy ostatnie siedem dni, następnie najwyżej raz na godzinę ostatnie dwa dni. W razie luk w najnowszych dwóch dniach próbujemy użyć szczegółowej historii Recordera: liczymy średnią ważoną czasem utrzymywania stanu przy pokryciu co najmniej 95%. Nie zastępujemy nią dostępnej średniej ze statystyk HA. Stan unknown/unavailable przerywa pokrycie, brak jednostki nie jest zgadywany, a rzeczywiste zero i ujemne temperatury są prawidłowe.
 
-Przycisk „Uzupełnij pomiary z HA” pozwala ręcznie wybrać 1–92 dni. Pokazujemy czas odczytu, liczbę wartości i ewentualny błąd. Średnia staje się dostępna po zakończeniu godziny i zapisaniu statystyk przez HA, więc najnowszy punkt może pojawić się z opóźnieniem. Nie udajemy częściowej godziny jako pełnej. Kierunku wiatru nie uśredniamy zwykłą średnią arytmetyczną; opad nie jest pobierany jako średnia licznika. Ich starsze, specjalistyczne pomiary pozostają w dotychczasowym archiwum.
+Przycisk „Uzupełnij pomiary z HA” pozwala ręcznie wybrać 1–92 dni. Pokazujemy czas odczytu, liczbę wartości i ewentualny błąd. Średnia staje się dostępna po zakończeniu godziny i zapisaniu statystyk przez HA, więc najnowszy punkt może pojawić się z opóźnieniem. Nie udajemy częściowej godziny jako pełnej. Kierunku wiatru nie uśredniamy zwykłą średnią arytmetyczną. Opad jest sumą godzinową obliczoną oddzielnie z historii natężenia lub licznika, nigdy średnią licznika. Przy ręcznym uzupełnieniu korzystamy ze szczegółowej historii wybranego zakresu do 92 dni; dostępność zależy od retencji Recordera. Automatyczny odczyt szczegółów pozostaje ograniczony do dwóch ostatnich dni.
 
 Każdy pomiar zachowuje encję, jednostkę, metodę i czas odczytu. Zmiana czujnika nie pozwala użyć pomiaru innej encji. Potwierdzenie montażu oraz oznaczenie lokalny/regionalny pozostają zgodne z ustawieniami. Niepotwierdzony czujnik przy domu daje ocenę pomocniczą, a paczkomat jest punktem regionalnym. Sam import nie potwierdza jakości montażu.
 
@@ -1392,13 +1394,13 @@ Niebieska linia i znaczniki pokazują pomiar odniesienia, teraz jako średnią g
 
 Tabela godzinowa podaje prognozę, pomiar i podpisany błąd. Plus oznacza zawyżenie, minus niedoszacowanie. Porównanie prognozy godzinowej z godzinową średnią czujnika jest jawnie opisane; nie przedstawiamy średniej jako pomiaru z dokładnej sekundy na początku godziny. Braki są kreską, nie zerem. Bez właściwego pomiaru danego parametru nie oceniamy jego trafności.
 
-„Ranking dostawców” jest osobny dla D−2, D−1 i wersji bieżącej. Wykorzystuje maksymalnie 90 dni i wyłącznie wspólne zakończone godziny z prognozą każdego dostawcy oraz pomiarem tego samego skonfigurowanego czujnika. Pokazuje MAE, liczbę dni i godzin oraz jakość odniesienia. Najniższy błąd w próbie nie jest automatycznie dowodem trwałej przewagi; mała próba i niepotwierdzony czujnik są opisane. Niżej pozostaje osobna ocena wybranego dnia.
+„Ranking dostawców” jest osobny dla D−2, D−1, wersji bieżącej, porannej i popołudniowej. Wykorzystuje maksymalnie 90 dni i wyłącznie wspólne zakończone godziny z prognozą każdego dostawcy oraz pomiarem tego samego skonfigurowanego czujnika. Pokazuje MAE, liczbę dni i godzin oraz jakość odniesienia. Najniższy błąd w próbie nie jest automatycznie dowodem trwałej przewagi; mała próba i niepotwierdzony czujnik są opisane. Niżej pozostaje osobna ocena wybranego dnia.
 
 Starsze porównania 1–6, 6–24, 24–48 i 48+ godzin są zachowane w szczegółach technicznych. Ich dotychczasowa nauka mieszanek i publikacja weather.pv_lab nie są automatycznie zastępowane nowymi rankingami kalendarzowymi. Nowa analiza nie zmienia prognozy PV ani Auto.
 
 ### 32.4. Odtwarzanie istniejących zapisów i przechowywanie
 
-Podczas pierwszego uzupełnienia odczytujemy siedem dni już zapisanych dzienników weather-forecast i wybieramy wyłącznie prognozy faktycznie odczytane przed właściwym terminem. Ręczny większy zakres uzupełnienia ponawia ten odczyt dla wybranego zakresu, do 92 dni. Jeśli w dzienniku brak odpowiedniej prognozy, zostaje brak — nie tworzymy jej z późniejszego modelu ani z pomiaru. Obsługujemy również zapisy odsyłające do wcześniejszej niezmienionej krzywej, jeśli jej oryginał jest dostępny.
+Podczas pierwszego uzupełnienia oraz jednorazowo po przejściu z wersji trzech horyzontów odczytujemy co najmniej siedem dni już zapisanych dzienników weather-forecast i wybieramy wyłącznie prognozy faktycznie odczytane przed właściwym terminem. Ręczny większy zakres uzupełnienia ponawia ten odczyt dla wybranego zakresu, do 92 dni. Jeśli w dzienniku brak odpowiedniej prognozy, zostaje brak — nie tworzymy jej z późniejszego modelu ani z pomiaru. Obsługujemy również zapisy odsyłające do wcześniejszej niezmienionej krzywej, jeśli jej oryginał jest dostępny.
 
 Nowe odczyty zapisują odpowiednie wersje na kolejne dni bez potrzeby ręcznej migracji. Pliki weather-calendar-RRRR-MM-DD.json zawierają wybrane oryginalne prognozy oraz pomiary godzinowe, a weather-verification.json stan uzupełnienia. W pamięci jest do 92 dni; starsze pliki pozostają na dysku. Eksport pogody i kopia PV Lab zawierają również nową część weryfikacji. Nie usuwamy dawnych dzienników, ocen, ustawień ani pomiarów.
 
@@ -1422,3 +1424,46 @@ Jeśli program rzeczywiście się zakończył, ale nie został automatycznie roz
 Ręczny wybór potwierdza granice zakończonego programu; nie potwierdza ich automat i nie steruje switchem. Energia pochodzi z wybranych pomiarów. Chwilowy szczyt i niezależny przyrost licznika są oznaczane jako nieznane. Już istniejącego, pokrywającego się cyklu nie dublujemy — można go obejrzeć i podzielić. Późniejsza automatyczna analiza tej samej konfiguracji nie nadpisuje ręcznie wybranego zakresu. Nowy cykl można opisać i zaznaczyć do profilu, a stare cykle i zapisane profile pozostają bez zmian.
 
 Przechowujemy tylko kompaktowy bufor ostatnich 24 godzin z ostatniej analizy oraz wybrane, trwałe cykle. Nie zapisujemy całej surowej odpowiedzi historii HA. Nowy import aktualizuje bufor diagnostyczny; nie usuwa zapisanych wcześniej cykli. Jeśli HA nie zwróci szczegółowej historii encji, zobaczysz komunikat wskazujący źródło i Recorder, zamiast pustego „udanego” importu.
+
+
+## 34. Rano i po południu, opad w Mielcu i wspólne próbki ML (0.12.5)
+
+### 34.1. Dwie stałe wersje tego samego dnia
+
+W Pogoda wybierz dzień i wersję „Rano tego dnia · do 08:00” albo „Po południu tego dnia · do 14:00”. Godziny są liczone w strefie instalacji. To granice czasu odczytu przez PV Lab, a nie deklaracja czasu wydania u dostawcy. Wcześniejsza wersja nie zmienia się po terminie; ostatni odczyt przed terminem jest widoczny w szczegółach godziny. Odczytu dokonanego już po początku ocenianej godziny nie uznajemy za jej prognozę.
+
+Rozwiń „Porównaj rano i po południu · ten sam dzień”. Wykres pokazuje obie oryginalne wersje: rano linia przerywana, po południu ciągła; kolor identyfikuje źródło. Niebieskie punkty to pomiar odniesienia. Każdą linię możesz ukryć. Wykres obejmuje wspólną przyszłą część dnia od 14:00. Tabela porównuje średnie bezwzględne błędy obu wersji na dokładnie tych samych zakończonych godzinach z pomiarem i prognozami wszystkich porównywanych dostawców. Rankingi 90 dni dla obu wersji są osobne. Jedna lepsza aktualizacja nie dowodzi trwałej przewagi.
+
+Nie oceniamy prognozy popołudniowej na godzinach porannych, które już minęły. Jeśli aplikacja rozpoczęła zbieranie dopiero po 08:00, poranna wersja może być pusta. Korzystamy z wcześniejszych dzienników tylko wtedy, gdy rzeczywiście zawierają odpowiednio wczesny odczyt. Nie dorabiamy historii z obecnej pogody. Znaczenie dnia i chwili odczytu pozostaje poprawne także przy zmianie czasu.
+
+### 34.2. Nowe źródła IMGW i Mielec
+
+Encje weather.imgw_prognoza_podleszany i weather.mielec są automatycznie wykrywane w HA i mają pierwszeństwo znalezienia w ograniczonej liście do 12 źródeł. Istniejące wyłączenia źródeł i ustawienia pozostają zachowane. Każdy dostawca jest pobierany niezależnie, najwyżej co 30 minut. W tabeli źródeł sprawdzisz dostępność, zakres, parametry i błąd odpowiedzi.
+
+Sama nazwa encji nie dowodzi, że to inny model niż w pozostałych źródłach. Dopóki pochodzenie modeli nie jest potwierdzone, źródła nie uzyskują sztucznej niezależności w mieszance. Produkt o rozdzielczości trzech godzin nie jest rozciągany na sztuczne godziny. Opad wymaga też potwierdzenia, czy znacznik czasu oznacza początek czy koniec przedziału. Surowa prognoza jest przechowywana również wtedy, gdy nie nadaje się jeszcze do oceny godzinowej.
+
+### 34.3. Opad całkowity, deszcz i śnieg
+
+W ustawieniach pogody tabela „Opad w Mielcu — dostępne czujniki” pokazuje cztery wskazane encje: sensor.mielec_opad, sensor.mielec_intensywnosc_opadow, sensor.mielec_intensywnosc_opadow_deszczu i sensor.mielec_intensywnosc_opadow_sniegu. Obok są wartość i jednostka z HA, czas stanu oraz rola lub powód pominięcia.
+
+Przy pierwszym wykryciu bez ustawionego odniesienia opadu wybieramy całkowitą intensywność, jeśli ma poprawną wartość i jednostkę mm/h lub in/h. Alternatywą jest sensor.mielec_opad z jednostką mm/in/cm i state_class total_increasing. Zwykła wartość w mm bez potwierdzonego znaczenia nie jest samowolnie uznawana za licznik. Odkrywanie nie nadpisuje istniejącego czujnika ani nie przywraca wyboru, który później ręcznie usunięto. Inny czujnik możesz wskazać w „Pomiary odniesienia”.
+
+Automatyczny wybór ma rodzaj regionalny i jest niepotwierdzony. Jednostka nie dowodzi, że encja jest faktycznym pomiarem stacji, a nie przetworzoną prognozą. Potwierdź jej pochodzenie, znaczenie i montaż przed zaznaczeniem potwierdzenia. Tylko wtedy ocena może być podstawą potwierdzonego uczenia istniejących wariantów pogody. Wynik regionalny nie jest równoznaczny z warunkami na posesji.
+
+Do opadu całkowitego nie dodajemy ponownie deszczu i śniegu. Składowe pozostają pomocniczym podglądem bieżących wartości z HA. Dla śniegu nie zakładamy, że wysokość śniegu jest równoważna ilości wody, i nie używamy tych encji do automatycznej zmiany dotychczasowej korekty zasłonięcia paneli.
+
+W historii porównujemy sumę godzinową w mm. Dla natężenia całkujemy utrzymany w Recorderze stan w czasie; dla licznika wykorzystujemy tylko nieujemne przyrosty pomiędzy odczytami odległymi najwyżej o 15 minut. Ujemny skok licznika, nieznany stan, niezgodna jednostka i niepełne pokrycie nie stają się suchą godziną. Wymagamy co najmniej 95% pokrycia. Nie ekstrapolujemy końcowego odczytu licznika. Krótkie przyrosty przecinające granicę godziny rozdzielamy proporcjonalnie do czasu, co jest oszacowaniem ich położenia. Zero natężenia jest poprawnym pomiarem. Brak prognozy opadu ze znanym przedziałem nie pozwala ocenić jej trafności, nawet gdy pomiar już jest.
+
+Nowe dane służą ocenie jakości pogody. Wybór publikowanego wariantu weather.pv_lab pozostaje zgodny z konfiguracją i wcześniejszymi warunkami potwierdzenia przewagi. Nowe rankingi poranne i popołudniowe nie przełączają samodzielnie źródła pogody i nie wpływają na produkcję PV ani Auto.
+
+### 34.4. ML w tabeli dostawców
+
+„Prognozy dostawców” pokazuje również wiersz „ML — eksperyment”. Oryginalna wartość to suma P50 z aktualnie odczytanej krzywej w danym dniu, przeliczona z Wh na kWh. „Po samym limicie” ogranicza oddzielnie każdy kwadrans do limitu falownika. ML nie przechodzi kalibracji dostawców, więc ta kolumna ma opis „Nie kalibrujemy ML”, a udział wynosi 0%. Niepełna krzywa jest opisana jako niepełna; brak świeżej krzywej pozostaje kreską, nie zerem. Dostępne nocne zera nie zastępują brakujących godzin światła dziennego. Tabela porównuje sumy energii, nie stanowi rankingu trafności.
+
+### 34.5. Dwie odrębne oceny w Prognoza a produkcja
+
+W „Czy PV Lab poprawia wynik?” dla obu horyzontów pokazujemy dwa osobne zestawienia: „Bez ML — pełna dostępna historia” i „Porównanie z ML — tylko wspólny okres”. Przy każdym widać rzeczywiste daty dostępnych danych i liczbę dni; przy ML również liczbę wspólnych godzin. Pierwszy korzysta z dotychczasowych podsumowań raportu, drugi z godzin, dla których istnieją wcześniejsza prognoza ML, pozostałe prognozy i poprawny pomiar. Każdy zestaw dostawców jest oceniany tylko na identycznych godzinach w swoim zestawie. Okresy z lukami nie oznaczają pełnych kolejnych dni.
+
+Wykresy „Średni błąd na wspólnych godzinach wybranego zakresu” także pokazują obie próbki oddzielnie. Nie zastępujemy całego okresu dostawców krótkim okresem ML. Data, liczba dni i godzin są jawne. Skala słupków jest osobna dla każdego zestawienia; porównuj liczby wewnątrz danej próbki. To zwykły średni błąd, podczas gdy tabela główna zachowuje wybraną karę za zawyżenie i niedoszacowanie.
+
+Zakres nadal ogranicza retencja raportu: szczegóły godzinowe siedem dni, dobowe podsumowania 30 dni, dalej istniejące sumy miesięczne i roczne. Nowy widok nie odtwarza po fakcie brakujących szczegółów ML. Pełna doba z ML wymaga kompletu godzin produkcyjnych. Nie porównuj MAE ML z dwóch dni z MAE innego źródła z całego miesiąca jako jednego rankingu. Krótka próbka pozostaje wstępna; udział ML w końcowej prognozie i Auto nadal wynosi 0%.

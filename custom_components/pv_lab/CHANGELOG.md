@@ -1,3 +1,11 @@
+# 0.12.5
+
+- Pogoda rano i po południu: zamrożone wersje do 08:00 i 14:00, wspólny wykres i uczciwe porównanie błędów na tych samych godzinach.
+- Osobne rankingi pięciu wersji pogody; jednorazowe uzupełnienie nowych wersji z istniejących oryginalnych zapisów.
+- Automatyczne wykrywanie nowych źródeł IMGW i Mielec; rozpoznanie jednostek regionalnych czujników opadu i sumy godzinowe z Recordera bez podwójnego liczenia deszczu i śniegu.
+- ML w tabeli Prognozy dostawców; dwie jawne próbki oceny PV: pełna historia bez ML i wspólny okres z ML, z datami oraz liczebnością.
+- Bez zmiany ustawień użytkownika, dawnych prognoz, wpływu ML na wynik i sterowania Auto. Instrukcja zaktualizowana.
+
 # 0.12.4
 
 - Profile urządzeń: szybki odczyt ostatnich 24 godzin, wykres dzisiejszego poboru, przyczyny pominięcia cyklu i ręczny wybór pełnego zakresu z historii.
