@@ -1,8 +1,8 @@
 # PV Lab — pełna instrukcja użytkownika
 
-<!-- pv-lab-manual-version: 0.12.3 -->
+<!-- pv-lab-manual-version: 0.12.4 -->
 
-**Wersja aplikacji i instrukcji: 0.12.3.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
+**Wersja aplikacji i instrukcji: 0.12.4.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
 
 ## 1. Cel i zasada działania
 
@@ -1360,32 +1360,65 @@ Przełączniki przy wykresie włączają i wyłączają linie poszczególnych ź
 Szczegółowy sposób wyboru granic i zachowania historii opisano w rozdziale 30.3. Wykres jest ładowany dopiero po rozwinięciu wybranego cyklu, aby długa lista zapisów nie spowalniała aplikacji. Wysokość słupka oznacza średnią moc w danym odcinku, a jego szerokość odpowiada jednemu zapisanemu odcinkowi do 5 minut. Końcowy niepełny odcinek zachowuje rzeczywisty czas i energię. Przerwy między programami można przydzielić do wybranej części; nie usuwamy z nich energii i nie zgadujemy nazw programów. Opisy części edytujesz po zapisaniu podziału.
 
 
-## 32. Historyczna prognoza pogody a pomiar (0.12.3)
+## 32. Historyczna prognoza pogody a pomiar (0.12.4)
 
-### 32.1. Gdzie znaleźć analizę
+### 32.1. Trzy oceniane wersje prognozy
 
-W zakładce Pogoda wybierz „Prognoza a pomiar — historia”. Przycisk przewija do sekcji „Pogoda: prognoza a pomiar”, znajdującej się pod bieżącymi źródłami. Wybierz dzień, parametr i wyprzedzenie zapisanej prognozy. Przeglądarka korzysta z ostatnich 92 dni ocen załadowanych z trwałego archiwum oraz oczekujących godzin. Starsze pliki pozostają na dysku i są w pełnym eksporcie pogody; ta aktualizacja niczego nie usuwa.
+W zakładce Pogoda główna sekcja „Pogoda: prognoza a pomiar” jest na początku strony. Wybierasz dzień, parametr i wersję:
 
-Lista zawiera dni, dla których zachował się zapis, także bez pomiaru. Nie pobieramy historycznej prognozy od dostawcy po fakcie i nie tworzymy jej z obecnego modelu. Puste archiwum oznacza oczekiwanie na pierwsze zapisy. Dane zgromadzone od uruchomienia archiwizacji pogody są od razu dostępne, również po ponownym uruchomieniu aplikacji.
+| Wersja | Co dokładnie porównujemy |
+| --- | --- |
+| Dwa dni wcześniej | Ostatni odczyt z dnia D−2, znany do godziny 20:00 czasu instalacji, dla każdej godziny dnia D. |
+| Dzień wcześniej | Ostatni odczyt z dnia D−1, znany do godziny 20:00 czasu instalacji, dla każdej godziny dnia D. |
+| Aktualna w tym dniu | Ostatni odczyt z dnia D, sprzed początku ocenianej godziny. Każda godzina może mieć inną wersję; to nie jeden stały plan z rana. |
 
-### 32.2. Wyprzedzenie i oryginalne wersje
+To czas, w którym prognoza była znana PV Lab, nie dowód, że dostawca wydał ją dokładnie o 20:00. Jeśli ostatni odczyt był o 19:30, taki czas zobaczysz w szczegółach. Tam znajduje się też czas wydania przez dostawcę, jeśli HA go udostępnia; w przeciwnym razie „czas nieznany”. Dni liczymy kalendarzowo w strefie instalacji, z poprawną obsługą zmiany czasu. „Dwa dni wcześniej o 20:00” nie oznacza dokładnie 48 godzin przed każdym punktem dnia.
 
-Przedziały 1–6, 6–24, 24–48 i 48+ oznaczają godziny między odczytem a prognozowaną godziną. Dla każdego przedziału zachowujemy ostatnią wersję odczytaną w jego granicach. Wersja 24–48 godzin nie jest zastępowana aktualizacją na godzinę przed. To nie jeden wspólny plan wydany o stałej godzinie poprzedniego wieczoru: poszczególne godziny mogą mieć różne momenty odczytu, jawnie widoczne w tabeli.
+Prognozy można nadal pobierać co 30 minut dla bieżącego działania. Nie oznacza to tak częstej zmiany ocenianej wersji D−1 lub D−2: po ich terminie są zamrożone. Późniejsze aktualizacje i pomiary nie poprawiają wcześniejszych prognoz.
 
-„Wersja prognozy” pokazuje czas odczytu, a po rozwinięciu czas odczytu każdego dostawcy, czas wydania (lub „czas nieznany”) i model (lub jego brak). Czasu odczytu nie przedstawiamy jako daty wydania przez dostawcę. Przy zmianach źródeł, ich interpretacji albo czujnika wybierzesz osobno konfigurację archiwum. Różnych konfiguracji nie mieszamy w jednej tabeli. Domyślnie wybieramy bieżącą konfigurację, jeśli występuje w danym dniu, a w przeciwnym razie ostatnią dostępną konfigurację tamtego dnia.
+### 32.2. Naprawione uzupełnianie pomiarów HA
 
-### 32.3. Wykres i tabela godzinowa
+Starszy odczyt pogody zapisywał bieżącą temperaturę tylko w pierwszych pięciu minutach godziny. Nie importował średnich z HA, co mogło dawać luki mimo dostępnych statystyk. Nowy widok korzysta ze średnich godzinowych HA dla temperatury, wilgotności, ciśnienia i innych obsługiwanych wielkości. Nie wymaga, aby czujnik raportował zmianę co minutę.
 
-Wykres pokazuje prognozy poszczególnych dostawców i pomiar odniesienia. Skala pionowa dopasowuje się do wartości, także dla ciśnienia i ujemnych temperatur; opad, promieniowanie i prędkość wiatru zachowują początek w zerze, kierunek wiatru 0–360 stopni, a procenty nie wykraczają poza 0–100. To samo dopasowanie działa na bieżącym wykresie pogody. Linie można ukrywać niezależnie, bez zmiany archiwizacji, uczenia, publikacji pogody czy danych używanych w rankingu. Temperatura, wilgotność, ciśnienie i podobne wielkości są porównywane na początek godziny, z odczytem referencyjnym wykonanym w jej pierwszych pięciu minutach. Opad jest sumą za godzinę, a promieniowanie średnią w godzinie; punkty tych parametrów są w środku przedziału. Nie przesuwamy pomiaru o godzinę, aby sztucznie dopasować linię.
+Po uruchomieniu automatycznie uzupełniamy ostatnie siedem dni, następnie najwyżej raz na godzinę ostatnie dwa dni. W razie luk w najnowszych dwóch dniach próbujemy użyć szczegółowej historii Recordera: liczymy średnią ważoną czasem utrzymywania stanu przy pokryciu co najmniej 95%. Nie zastępujemy nią dostępnej średniej ze statystyk HA. Stan unknown/unavailable przerywa pokrycie, brak jednostki nie jest zgadywany, a rzeczywiste zero i ujemne temperatury są prawidłowe.
 
-Tabela pokazuje tę samą prognozę i pomiar oraz podpisany błąd dla każdego dostawcy: plus oznacza zawyżenie, minus niedoszacowanie. Błąd wyliczamy dopiero dla zakończonej i rozliczonej godziny z odpowiednim pomiarem. Trwające godziny i oczekiwanie na archiwalny pomiar są opisane osobno. Dla kierunku wiatru stosujemy krótszy łuk od −180 do 180 stopni. Wilgotność i zachmurzenie mają błędy w punktach procentowych, a nie procentach względnych. Kreska jest brakiem danych; rzeczywiste zero pozostaje zerem.
+Przycisk „Uzupełnij pomiary z HA” pozwala ręcznie wybrać 1–92 dni. Pokazujemy czas odczytu, liczbę wartości i ewentualny błąd. Średnia staje się dostępna po zakończeniu godziny i zapisaniu statystyk przez HA, więc najnowszy punkt może pojawić się z opóźnieniem. Nie udajemy częściowej godziny jako pełnej. Kierunku wiatru nie uśredniamy zwykłą średnią arytmetyczną; opad nie jest pobierany jako średnia licznika. Ich starsze, specjalistyczne pomiary pozostają w dotychczasowym archiwum.
 
-### 32.4. Czy dostawca się sprawdził
+Każdy pomiar zachowuje encję, jednostkę, metodę i czas odczytu. Zmiana czujnika nie pozwala użyć pomiaru innej encji. Potwierdzenie montażu oraz oznaczenie lokalny/regionalny pozostają zgodne z ustawieniami. Niepotwierdzony czujnik przy domu daje ocenę pomocniczą, a paczkomat jest punktem regionalnym. Sam import nie potwierdza jakości montażu.
 
-„Błąd dostawców na wspólnych godzinach tego dnia” porównuje wszystkie źródła z tabeli na dokładnie tych samych zakończonych godzinach, z pomiarem i kompletem prognoz. Pokazuje średni błąd bezwzględny MAE, średni podpisany błąd i liczbę godzin. Kolejność zaczyna się od najmniejszego MAE. Ukrycie linii nie zmienia zestawu porównywanych godzin. Gdy brakuje wspólnego zestawu, nie ogłaszamy zwycięzcy, ale pozostają dostępne pojedyncze pomiary i błędy w tabeli.
+### 32.3. Wykres, błędy i ranking według wyprzedzenia
 
-To ocena danego dnia, a nie potwierdzona przewaga wielodniowa. Ranking z zakładki Pogoda nadal wymaga dotychczasowych warunków liczebności i jakości. Czujnik regionalny, np. paczkomat, jest oznaczany jako regionalny. Niepotwierdzony montaż czujnika oznacza pomocniczą ocenę, nie naukę nowych wag. Bez pomiaru temperatury, opadu czy promieniowania nie można dowieść trafności tej wielkości na podstawie samej pogody z innej usługi ani produkcji PV.
+Niebieska linia i znaczniki pokazują pomiar odniesienia, teraz jako średnią godzinową. Pozostałe linie to oryginalne prognozy dostawców z wybranej wersji. Przełączniki zmieniają tylko widok. Skala dopasowuje się do danych, także dla ciśnienia i ujemnych temperatur. Wilgotność i zachmurzenie są ograniczone do 0–100%, a błąd liczymy w punktach procentowych.
 
-### 32.5. Wydajność i wpływ na działanie
+Tabela godzinowa podaje prognozę, pomiar i podpisany błąd. Plus oznacza zawyżenie, minus niedoszacowanie. Porównanie prognozy godzinowej z godzinową średnią czujnika jest jawnie opisane; nie przedstawiamy średniej jako pomiaru z dokładnej sekundy na początku godziny. Braki są kreską, nie zerem. Bez właściwego pomiaru danego parametru nie oceniamy jego trafności.
 
-Szczegóły wybranego dnia są pobierane dopiero po otwarciu sekcji Pogoda. Zmiana parametru albo ukrycie linii wykorzystuje już pobrany dzień. W zwykłym odświeżaniu całego PV Lab przesyłamy tylko listę dni, nie pełne archiwum pogodowe. Przy błędzie odczytu można ponowić odczyt archiwum. Ta analiza jest wyłącznie odczytem: nie poprawia dawnych prognoz i nie zmienia końcowej prognozy PV, Auto, wag pogody ani wyboru źródła publikowanego w weather.pv_lab.
+„Ranking dostawców” jest osobny dla D−2, D−1 i wersji bieżącej. Wykorzystuje maksymalnie 90 dni i wyłącznie wspólne zakończone godziny z prognozą każdego dostawcy oraz pomiarem tego samego skonfigurowanego czujnika. Pokazuje MAE, liczbę dni i godzin oraz jakość odniesienia. Najniższy błąd w próbie nie jest automatycznie dowodem trwałej przewagi; mała próba i niepotwierdzony czujnik są opisane. Niżej pozostaje osobna ocena wybranego dnia.
+
+Starsze porównania 1–6, 6–24, 24–48 i 48+ godzin są zachowane w szczegółach technicznych. Ich dotychczasowa nauka mieszanek i publikacja weather.pv_lab nie są automatycznie zastępowane nowymi rankingami kalendarzowymi. Nowa analiza nie zmienia prognozy PV ani Auto.
+
+### 32.4. Odtwarzanie istniejących zapisów i przechowywanie
+
+Podczas pierwszego uzupełnienia odczytujemy siedem dni już zapisanych dzienników weather-forecast i wybieramy wyłącznie prognozy faktycznie odczytane przed właściwym terminem. Ręczny większy zakres uzupełnienia ponawia ten odczyt dla wybranego zakresu, do 92 dni. Jeśli w dzienniku brak odpowiedniej prognozy, zostaje brak — nie tworzymy jej z późniejszego modelu ani z pomiaru. Obsługujemy również zapisy odsyłające do wcześniejszej niezmienionej krzywej, jeśli jej oryginał jest dostępny.
+
+Nowe odczyty zapisują odpowiednie wersje na kolejne dni bez potrzeby ręcznej migracji. Pliki weather-calendar-RRRR-MM-DD.json zawierają wybrane oryginalne prognozy oraz pomiary godzinowe, a weather-verification.json stan uzupełnienia. W pamięci jest do 92 dni; starsze pliki pozostają na dysku. Eksport pogody i kopia PV Lab zawierają również nową część weryfikacji. Nie usuwamy dawnych dzienników, ocen, ustawień ani pomiarów.
+
+### 32.5. Wydajność i ograniczenia
+
+Pomiary uzupełniają się w tle i nie blokują podstawowego odczytu PV ani Auto. Szczegóły wybranego dnia są pobierane osobno, zamiast przesyłania całego archiwum przy każdym odświeżeniu. Zmiana parametru lub widoczności linii nie wymaga ponownego pobrania pomiarów z HA. Większy ręczny zakres może potrwać dłużej.
+
+Weryfikacja temperatury nie zastępuje pomiaru opadu czy promieniowania. Pogoda z innej usługi i produkcja PV nie są pomiarem temperatury na posesji. Błędy archiwum są jawne, a uszkodzone pliki pozostają do odzyskania. Rozwiązanie nie wymaga kluczy do kolejnych serwisów ani nowych zależności.
+
+
+## 33. Dzisiejsze cykle urządzenia i przyczyny pominięcia (0.12.4)
+
+W „Profile urządzeń” przycisk „Odczytaj ostatnie 24 godziny” pobiera szczegółową historię skonfigurowanej encji mocy do czasu rozpoczęcia odczytu. Dla pralki jest to domyślnie sensor.gniazdkopomiarpralka_energy_power. Sam bieżący stan w HA lub godzinna statystyka energii nie zastępują przebiegu mocy potrzebnego do odtworzenia programu.
+
+Nowa karta „Dzisiejszy zapis mocy urządzenia” pokazuje czas ostatniego importu, ostatnią dostępną zmianę i moc, liczbę poprawnych odcinków oraz wykres średniej mocy co 5 minut. Stały stan między zmianami jest utrzymywany zgodnie z historią Recordera; unknown/unavailable pozostają luką, a nie zerem. Jeśli historia w ogóle nie podaje jednostki, odczytujemy W/kW z konfiguracji tej samej encji i jawnie opisujemy takie użycie. Nie zastępujemy dawnych pomiarów jej aktualną mocą i nie nadpisujemy znanej, lecz nieprawidłowej jednostki.
+
+Po praniu automat nadal czeka na ustawiony czas niskiego poboru, domyślnie 20 minut poniżej 5 W. To zabezpieczenie przed potraktowaniem pauzy jako końca programu. Teraz widzisz, czy trwa praca, oczekiwanie na potwierdzenie końca, brak początku albo luka danych, oraz kiedy ponowić odczyt. Zakończone, ale pominięte cykle mają dostępne przyczyny z godzinami; nie zmieniamy progów po cichu.
+
+Jeśli program rzeczywiście się zakończył, ale nie został automatycznie rozpoznany, rozwiń „Wskaż cykl ręcznie na wykresie”. Kliknij pierwszy i ostatni odcinek programu, sprawdź pola czasu i wybierz „Zapisz cykl z tego zakresu”. Można też ustawić godziny w polach. Zakres musi mieścić się w odczytanej historii, obejmować odcinki co 5 minut o pokryciu co najmniej 95%, zawierać co najmniej 0,01 kWh i trwać do 24 godzin. Luki nie są uzupełniane zerem. Odcinki trwającej, niepełnej pięciominutówki nie są jeszcze dostępne do zapisu.
+
+Ręczny wybór potwierdza granice zakończonego programu; nie potwierdza ich automat i nie steruje switchem. Energia pochodzi z wybranych pomiarów. Chwilowy szczyt i niezależny przyrost licznika są oznaczane jako nieznane. Już istniejącego, pokrywającego się cyklu nie dublujemy — można go obejrzeć i podzielić. Późniejsza automatyczna analiza tej samej konfiguracji nie nadpisuje ręcznie wybranego zakresu. Nowy cykl można opisać i zaznaczyć do profilu, a stare cykle i zapisane profile pozostają bez zmian.
+
+Przechowujemy tylko kompaktowy bufor ostatnich 24 godzin z ostatniej analizy oraz wybrane, trwałe cykle. Nie zapisujemy całej surowej odpowiedzi historii HA. Nowy import aktualizuje bufor diagnostyczny; nie usuwa zapisanych wcześniej cykli. Jeśli HA nie zwróci szczegółowej historii encji, zobaczysz komunikat wskazujący źródło i Recorder, zamiast pustego „udanego” importu.

@@ -1,3 +1,12 @@
+# 0.12.4
+
+- Profile urządzeń: szybki odczyt ostatnich 24 godzin, wykres dzisiejszego poboru, przyczyny pominięcia cyklu i ręczny wybór pełnego zakresu z historii.
+
+- Uzupełnianie pomiarów pogody ze średnich godzinowych HA oraz szczegółowej historii Recordera; stała temperatura nie ginie między odczytami.
+- Trzy wersje oceny: dwa dni wcześniej do 20:00, dzień wcześniej do 20:00 i bieżąca przed godziną.
+- Osobne rankingi dostawców dla każdego wyprzedzenia; jawne czasy odczytu, pochodzenie pomiarów i braki.
+- Automatyczne uzupełnianie w tle i ręczny zakres do 92 dni, bez usuwania archiwum ani wpływu na PV i Auto.
+
 # 0.12.3
 
 - Historia pogody: wykres oryginalnych prognoz dostawców i pomiarów dla minionych dni.

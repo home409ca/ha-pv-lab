@@ -1,4 +1,4 @@
 DOMAIN = "pv_lab"
-VERSION = "0.12.3"
+VERSION = "0.12.4"
 CONF_URL = "url"
 CONF_TOKEN = "token"
