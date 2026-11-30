@@ -1,3 +1,10 @@
+# 0.12.6
+
+- Trzy odniesienia temperatury: czujnik przy domu, paczkomat oraz średnia obu czujników dla tej samej godziny.
+- Rankingi dostawców obok siebie na identycznej próbce, z datami, liczbą godzin i jawnymi remisami; wybór odniesienia zmienia też wykres, błędy godzinowe i ocenę rano/popołudnie.
+- Automatyczny import historii drugiego czujnika; brak jednego pomiaru nie jest zastępowany drugim ani zerem. Średnia liczona przy wyświetlaniu, bez powielania zapisów.
+- Analiza pomocnicza bez zmiany podstawowego czujnika, publikowanej pogody, prognozy PV i Auto. Instrukcja uzupełniona o rozdział 35.
+
 # 0.12.5
 
 - Pogoda rano i po południu: zamrożone wersje do 08:00 i 14:00, wspólny wykres i uczciwe porównanie błędów na tych samych godzinach.

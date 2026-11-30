@@ -1,8 +1,8 @@
 # PV Lab — pełna instrukcja użytkownika
 
-<!-- pv-lab-manual-version: 0.12.5 -->
+<!-- pv-lab-manual-version: 0.12.6 -->
 
-**Wersja aplikacji i instrukcji: 0.12.5.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
+**Wersja aplikacji i instrukcji: 0.12.6.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
 
 ## 1. Cel i zasada działania
 
@@ -1467,3 +1467,36 @@ W „Czy PV Lab poprawia wynik?” dla obu horyzontów pokazujemy dwa osobne zes
 Wykresy „Średni błąd na wspólnych godzinach wybranego zakresu” także pokazują obie próbki oddzielnie. Nie zastępujemy całego okresu dostawców krótkim okresem ML. Data, liczba dni i godzin są jawne. Skala słupków jest osobna dla każdego zestawienia; porównuj liczby wewnątrz danej próbki. To zwykły średni błąd, podczas gdy tabela główna zachowuje wybraną karę za zawyżenie i niedoszacowanie.
 
 Zakres nadal ogranicza retencja raportu: szczegóły godzinowe siedem dni, dobowe podsumowania 30 dni, dalej istniejące sumy miesięczne i roczne. Nowy widok nie odtwarza po fakcie brakujących szczegółów ML. Pełna doba z ML wymaga kompletu godzin produkcyjnych. Nie porównuj MAE ML z dwóch dni z MAE innego źródła z całego miesiąca jako jednego rankingu. Krótka próbka pozostaje wstępna; udział ML w końcowej prognozie i Auto nadal wynosi 0%.
+
+
+## 35. Temperatura: dom, paczkomat i średnia (0.12.6)
+
+W Pogoda → „Pogoda: prognoza a pomiar” wybierz parametr Temperatura. Nowe pole „Odniesienie temperatury” pozwala przełączać trzy niezależne oceny:
+
+| Odniesienie | Dane |
+| --- | --- |
+| Czujnik przy domu | Czujnik temperatury ustawiony jako podstawowy w Pomiary odniesienia, domyślnie sensor.temperatura_na_zewnatrz. |
+| Paczkomat | Drugi czujnik temperatury ustawiony w pogodzie jako porównawczy, domyślnie sensor.parcel_locker_gszv01bapp_temperatura. |
+| Średnia obu czujników | (Średnia godzinowa domu + średnia godzinowa paczkomatu) / 2. |
+
+Wybrany wariant zmienia pomiar na historycznym wykresie, błędy w tabeli godzinowej, ranking 90 dni oraz ocenę wersji porannej i popołudniowej. Wszystkie pięć horyzontów zachowuje swój wcześniejszy termin prognozy. Przełączenie nie pobiera ponownie prognoz z HA i nie zapisuje innego podstawowego czujnika w konfiguracji. Nie zmienia publikowanej pogody, prognozy PV, wag dostawców ani Auto. Inne parametry pogody nadal używają dotychczasowych odniesień.
+
+### 35.1. Rankingi obok siebie na identycznych godzinach
+
+Tabela „Czy odniesienie zmienia ranking temperatury?” pokazuje każdego dostawcę oraz jego średni błąd w °C i miejsce osobno dla domu, paczkomatu i średniej. Wszystkie trzy kolumny mają dokładnie tę samą próbkę: zakończone godziny z obu poprawnych pomiarów oraz prognozami wszystkich porównywanych dostawców, dla wybranego horyzontu, maksymalnie z ostatnich 90 dni. Obok widać liczbę godzin, dni z danymi oraz rzeczywisty zakres dat. Remisy mają wspólne miejsce; kolejny wynik zajmuje miejsce po liczbie poprzedzających go źródeł.
+
+To porównanie pozwala zauważyć, czy kolejność wynika z wybranego czujnika. Główny ranking dla jednego wybranego czujnika poniżej może zawierać więcej godzin, jeżeli drugi czujnik ma luki. Liczebność jest jawna; wyników o różnych liczebnościach nie traktuj jako jednego wspólnego rankingu. Brak wspólnej próbki daje komunikat, a nie automatyczne użycie samego czujnika domu.
+
+### 35.2. Zasady średniej i jakość odniesienia
+
+Średnia powstaje wyłącznie z dwóch różnych czujników, dla tej samej rzeczywistej godziny. Najpierw normalizujemy wartości do °C. Poprawne są zera i temperatury ujemne. Oba odczyty muszą być prawidłowymi średnimi godzinowymi; nie mieszamy pomiaru chwilowego ze średnią ani godzin sąsiadujących. Gdy brakuje jednego odczytu, średnia pozostaje brakiem. Unknown, unavailable i brak jednostki nie stają się zerem. W przypadku braków szczegółowej historii nadal obowiązuje pokrycie co najmniej 95% opisane w rozdziale 32.
+
+Paczkomat około 3 km od domu jest punktem regionalnym i pozostaje odniesieniem pomocniczym. Czujnik przy domu może być nagrzewany rano lub pokazywać mikroklimat przy gruncie. Średnia nie usuwa automatycznie tych błędów i nie jest trzecim pomiarem rzeczywistej temperatury na posesji. Dlatego nie oznaczamy jej jako potwierdzonego wzorca i nie uczymy na jej podstawie automatycznych korekt.
+
+W szczegółach tabeli zobaczysz identyfikatory obu aktualnie ustawionych encji i informację o jakości. Po zmianie encji nie wykorzystujemy pomiarów poprzedniego czujnika; nową historię można uzupełnić przyciskiem z HA. Wybranie tej samej encji jako obu źródeł nie daje sztucznego potwierdzenia ani średniej dwóch czujników.
+
+### 35.3. Odczyt i przechowywanie
+
+Po aktualizacji jednorazowo uzupełniamy ostatnie siedem dni obu czujników. Później, najwyżej raz na godzinę, uzupełniamy dwa ostatnie dni, razem z pozostałymi pomiarami. Oba czujniki trafiają do jednego zapytania o godzinowe średnie HA. Gdy statystyk brak, korzystamy z dostępnej szczegółowej historii według dotychczasowych zasad. Ręczny zakres pozostaje 1–92 dni, w granicach dostępności danych HA.
+
+Archiwum weather-calendar-RRRR-MM-DD.json przechowuje osobne kompaktowe pomiary każdej encji. Średnią i rankingi obliczamy przy wyświetlaniu, bez trzeciej kopii pomiarów i bez powielania prognoz. Starsze pomiary, prognozy, wybory czujników oraz pozostałe ustawienia są zachowane. Stan jednorazowego uzupełnienia jest zapisany w weather-verification.json, a kopia i eksport pogody obejmują te same archiwa.
