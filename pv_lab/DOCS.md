@@ -1,8 +1,8 @@
 # PV Lab — pełna instrukcja użytkownika
 
-<!-- pv-lab-manual-version: 0.12.6 -->
+<!-- pv-lab-manual-version: 0.13.0 -->
 
-**Wersja aplikacji i instrukcji: 0.12.6.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
+**Wersja aplikacji i instrukcji: 0.13.0.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
 
 ## 1. Cel i zasada działania
 
@@ -23,6 +23,7 @@ PV Lab tworzy jedną prognozę produkcji AC z prognoz dostawców, pomiarów i hi
 | Pogoda PV Lab i jej laboratorium | Osobna encja weather i ocena pogody; bez automatycznej zmiany danych PV, ML i Auto. |
 | Laboratorium prognozy — ML i cztery etapy | Wyłącznie obserwacja: 0% wpływu na wynik, Energię, planowanie i Auto. |
 | Analiza AI | Wyłącznie raport doradczy; nie zmienia żadnych obliczeń ani urządzeń. |
+| Mapa dostępnej energii i zakres niepewności | Podgląd istniejących danych, bez zmiany końcowej prognozy i Auto. Wybranie godziny otwiera zakres planera do edycji. |
 | Ukrycie linii wykresu | Tylko wygląd, bez wyłączenia źródła z obliczeń. |
 
 **Historia produkcji** to pomiary. **Historia prognoz** to zapowiedzi znane przed produkcją. **Historia ocen** to ich porównania. Import lat produkcji nie tworzy lat ocen prognoz. Data aktualizacji pliku dostawcy nie zawsze potwierdza czas wydania każdej historycznej wartości.
@@ -53,6 +54,8 @@ Prognoza jest kwadransowa. Godziny wyświetla się w ustawionej strefie, domyśl
 
 <!-- tab:overview -->
 ## 3. Przegląd
+
+**Mapa dostępnej energii:** godziny najbliższych siedmiu dni, z produkcją PV, zużyciem domu i energią po odjęciu domu oraz zatwierdzonych cykli. Kliknij komórkę, aby zobaczyć składniki i zakres niepewności. Mapa jest także w Prognozie. Szczegóły i ograniczenia: rozdział 36.
 
 **Kafelki:** bieżąca moc AC, dziś, pozostało dziś, jutro. Moc wymaga świeżego odczytu. Po produkcji dzisiejsze encje prognozy i pozostałej energii mogą wynosić 0; zachowane wersje oceniasz w archiwum i Energii.
 
@@ -1500,3 +1503,50 @@ W szczegółach tabeli zobaczysz identyfikatory obu aktualnie ustawionych encji 
 Po aktualizacji jednorazowo uzupełniamy ostatnie siedem dni obu czujników. Później, najwyżej raz na godzinę, uzupełniamy dwa ostatnie dni, razem z pozostałymi pomiarami. Oba czujniki trafiają do jednego zapytania o godzinowe średnie HA. Gdy statystyk brak, korzystamy z dostępnej szczegółowej historii według dotychczasowych zasad. Ręczny zakres pozostaje 1–92 dni, w granicach dostępności danych HA.
 
 Archiwum weather-calendar-RRRR-MM-DD.json przechowuje osobne kompaktowe pomiary każdej encji. Średnią i rankingi obliczamy przy wyświetlaniu, bez trzeciej kopii pomiarów i bez powielania prognoz. Starsze pomiary, prognozy, wybory czujników oraz pozostałe ustawienia są zachowane. Stan jednorazowego uzupełnienia jest zapisany w weather-verification.json, a kopia i eksport pogody obejmują te same archiwa.
+
+
+## 36. Mapa dostępnej energii i niepewność (0.13.0 — etap 1)
+
+### 36.1. Co widać na mapie
+
+Mapa w Przeglądzie oraz Prognozie przedstawia najbliższe siedem lokalnych dni. Wiersze to dni, kolumny to początki godzin; 10 oznacza 10:00–11:00. Możesz wybrać Dostępną energię (domyślnie), Produkcję PV albo Zużycie domu. Kolor pokazuje ilość energii w kWh względem maksimum aktualnego widoku, a nie prawdopodobieństwo. Dokładne wartości znajdziesz po kliknięciu komórki. Przełącznik Cała doba odsłania nocne godziny. Na telefonie mapę można przewijać w poziomie.
+
+Kropka oznacza minioną godzinę. Kreska oznacza brak pełnych danych; nie jest zerem. Gwiazdka oznacza wyłącznie pozostałą część bieżącej godziny od czasu obliczenia podglądu. Dla tej części proporcjonalnie dzielimy energię kwadransów, więc jest to szacunek, a nie pomiar. Symbol zegara oznacza odjęcie rezerwacji zatwierdzonego cyklu. Przy zmianie czasu zachowujemy rzeczywiste 23/25 godzin; druga godzina 02 ma osobną kolumnę 02 (2).
+
+### 36.2. Jak liczymy dostępność
+
+Dostępna energia = max(prognoza końcowa PV − prognoza domu − rezerwacje zatwierdzonych cykli, 0). Sumujemy energię kwadransów, przeliczając Wh na kWh tylko raz. Używamy tej samej końcowej prognozy co pozostałe widoki, wraz z istniejącymi korektami i limitem falownika. Mapa nie dodaje kolejnej korekty.
+
+Dom pochodzi ze wspólnej prognozy używanej przez planowanie. Widok szczegółów podaje jej źródło: profil historyczny, rezerwa lub inne obecne źródło zastępcze. Uwzględnia wykryte trwające cykle zgodnie z dotychczasową kwalifikacją. Brak lub niepewny stan urządzenia może pozostawić zużycie nieznane. Dane domu i PV mają osobne czasy obliczenia; nie oznaczają pomiaru chwilowego.
+
+Rezerwujemy tylko zatwierdzone, niewykonane cykle z zapisanymi profilami, w ich godzinach pracy. Same propozycje nie rezerwują energii. Wykryte trwające cykle są już w domu i nie są odejmowane ponownie. Kolejny przyszły cykl tego samego sprzętu pozostaje rezerwacją. Anulowane, ukończone albo potwierdzone jako nieuruchomione cykle nie rezerwują energii. Gdy brakuje zapisanego profilu, nie zgadujemy jego zużycia — dostępność w tych godzinach pozostaje nieznana.
+
+Mapa pokazuje pozostały bilans w godzinie. Nie przenosi nadwyżek z innych godzin i nie wykorzystuje eksportu, który nastąpił wcześniej w trwającej godzinie. Nie gwarantuje pokrycia chwilowej mocy grzałki. Konkretny profil urządzenia, ceny i wybrane bilansowanie sprawdza nadal planer.
+
+### 36.3. Co oznacza zakres prognozy
+
+Po wybraniu godziny pokazujemy jedną z trzech ocen:
+
+| Ocena | Znaczenie |
+| --- | --- |
+| Zakres historycznych błędów | Empiryczne proporcje rzeczywistej produkcji do wcześniejszej prognozy PV Lab, z bieżącej konfiguracji i tego samego trybu oraz przedziału wyprzedzenia. |
+| Rozbieżność dostawców | Najniższa i najwyższa kompletna prognoza źródeł oraz wynik PV Lab, po kalibracji, limicie i wspólnych korektach. To rozbieżność źródeł, nie P10–P90 ani prawdopodobieństwo. |
+| Brak oceny niepewności | Za mało historii albo kompletnych źródeł. Nie oznacza pewnej prognozy. |
+
+Wariant historyczny wymaga co najmniej 70 poprawnie rozliczonych godzin z 14 różnych dni z ostatnich 60 dni. Korzysta z dotychczasowej funkcji laboratorium: percentyle 10 i 90 proporcji pomiar/prognoza, ograniczone odpowiednio do 0–2 i 0–3. Dziś wybieramy wcześniejsze oceny bieżące, dla kolejnych dni oceny na jutro w odpowiednim przedziale wyprzedzenia: 0–6, 6–24 albo 24–72 h. Nie stosujemy tego wariantu do trwającej godziny ani dalej niż 72 godziny; tam może wystąpić rozbieżność źródeł albo brak oceny. Nie uczymy się na przyszłych pomiarach. Wyświetlony zakres obejmuje wynik centralny i respektuje limit falownika.
+
+Jeżeli dostępne są wcześniejsze, oryginalnie zapisane granice, pokazujemy, jaki odsetek późniejszych pomiarów znalazł się w tych granicach, z liczbą godzin i dni. Ta ocena nie jest wyliczana na granicach dopasowanych ponownie po pomiarze. Nie opisujemy zakresu jako potwierdzonego prawdopodobieństwa 80%. Poszczególne godziny i podobne prognozy źródeł mogą wspólnie się mylić. Większa rozbieżność dostawców ma jawny opis.
+
+Wartość „Przy dolnej granicy po domu i rezerwacjach” odejmuje te same centralne szacunki domu i zatwierdzonych cykli od dolnej granicy PV. To pomocniczy ostrożniejszy bilans; nie obejmuje pełnej niepewności domu ani gwarancji uruchomienia. Nie sumujemy godzinowych granic jako dobowego P10–P90.
+
+### 36.4. Przejście do planowania i świeżość
+
+Przycisk Planuj od … do końca dnia otwiera edycję wspólnego planu z początkiem w wybranej godzinie (dla trwającej — od teraz) i końcem o lokalnej północy. Zachowuje urządzenia, profile, liczbę cykli i ich ograniczenia. Nie zapisuje ustawień, nie zatwierdza planu i nie wysyła poleceń do switchy. Sprawdź formularz, a potem sam wybierz Zapisz i przelicz plan. Niezapisane zmiany formularza blokują przejście z mapy, żeby ich nie utracić.
+
+Gdy najstarszy odczyt źródła ma ponad większą z wartości: 30 minut lub dwa ustawione okresy odświeżania, albo nie ma potwierdzonego czasu odczytu, mapa pokazuje ostrzeżenie o świeżości. Nie potwierdza wtedy bezpiecznego terminu. Kolor nie ukrywa braków ani starzenia się danych.
+
+Mapa nie tworzy osobnego archiwum, nie usuwa pomiarów, nie zmienia wag, prognozy końcowej, Energii, ML ani reguł Auto. Korzysta z istniejących danych i przy wyświetlaniu buforuje obliczenia zakresu osobno dla trybu i wyprzedzenia. Aktualne zakresy niepewności są informacją dla użytkownika, a nie nowym sygnałem sterowania.
+
+### 36.5. Pozostałe etapy rozwoju
+
+Etap 1 jest gotowy. Do wdrożenia pozostają: etap 2 — mapa strat PV1/PV2, adaptacyjna pamięć korekt i obserwacyjne eksperymenty z dodatkowymi modelami pogody; etap 3 — czytelna karta kondycji instalacji. To kierunki kolejnych aktualizacji, nie funkcje uruchomione w 0.13.0.

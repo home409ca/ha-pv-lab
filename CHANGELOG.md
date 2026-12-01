@@ -1,3 +1,11 @@
+# 0.13.0
+
+- Mapa dostępnej energii: siedem dni, godziny w kWh, przełączanie PV / domu / energii po odjęciu domu i zatwierdzonych cykli; działanie na telefonie i obsługa zmiany czasu.
+- Czytelna niepewność: zakres wcześniejszych błędów przy wystarczającej historii, w pozostałych przypadkach jawna rozbieżność dostawców albo brak oceny. Pokrycie oceniane na oryginalnych, wcześniej zapisanych granicach.
+- Pozostała część trwającej godziny, osobne braki i zera, kontrola świeżości oraz brak podwójnego odejmowania pracującego sprzętu.
+- Wybrana godzina otwiera zakres planera do edycji, zachowując urządzenia i ustawienia; bez automatycznego zapisu i uruchomienia.
+- Etap 1 jest podglądem istniejących danych: bez zmiany prognozy PV, Auto, historii i retencji. Instrukcja uzupełniona o rozdział 36.
+
 # 0.12.6
 
 - Trzy odniesienia temperatury: czujnik przy domu, paczkomat oraz średnia obu czujników dla tej samej godziny.
