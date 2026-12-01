@@ -1,3 +1,4 @@
+import {roofLossMap} from './roof-loss.mjs';
 import {DAY,localParts} from './time.mjs';
 import {dayBounds} from '../public/presentation.js';
 import {clearSkyHour,solarHour,clearSkyDescription} from './clear-sky.mjs';
@@ -62,7 +63,7 @@ export function makeHistoryArchive(data,channels,c,start,end,previous=null,quali
  for(const id of Object.keys(archive.channels))if(!channels.some(ch=>ch.id===id&&ch.confirmed))delete archive.channels[id];return archive;
 }
 export function createHistoricalProfile(archive,c,now=Date.now()){
- const opts={...historyDefaults,...c.historyProfile},index=new Map(),observedIndex=new Map(),channels=[],cache=new Map(),validGeometry=archive?.geometry===geometryKey(c),cutoff=opts.validFrom?Date.parse(opts.validFrom+'T00:00:00Z'):-Infinity;
+ const opts={...historyDefaults,...c.historyProfile},index=new Map(),observedIndex=new Map(),channels=[],lossChannels=[],cache=new Map(),validGeometry=archive?.geometry===geometryKey(c),cutoff=opts.validFrom?Date.parse(opts.validFrom+'T00:00:00Z'):-Infinity;
  const summary={qualificationVersion:3,profileCalculatedAt:now,available:!!archive,at:archive?.at||null,geometryMatches:validGeometry,model:clearSkyDescription,channels:[],warnings:['Dawne napięcia i status falownika mogą być nieznane. Profil wskazuje powtarzalne różnice, nie potwierdza zacienienia.'],settings:opts};
  if(!c.location||c.location.latitude===null||c.location.longitude===null)summary.warnings.push('Brak współrzędnych instalacji — ustaw je przed importem.');
  if(archive&&!validGeometry)summary.warnings.push('Parametry instalacji lub lokalizacja zmieniły się od importu. Profil nie koryguje prognozy; ustaw początek zgodnego okresu i ponownie odczytaj statystyki.');
@@ -72,6 +73,7 @@ export function createHistoricalProfile(archive,c,now=Date.now()){
   // Missing night data or one excluded hour must not discard unrelated valid production.
   const referenceDiagnostics={dayReferences:0,fragmentReferences:0,insufficientCoverage:0,lowProduction:0,sparseDays:0};
   for(const [date,group] of dayGroups){const result=qualifyReferences(group.records,date,channel.id,channel.basis,c,opts,clearCache);for(const key of Object.keys(referenceDiagnostics))referenceDiagnostics[key]+=result[key]||0;}
+  lossChannels.push({id:channel.id,basis:channel.basis,estimated:channel.estimated===true,source:channel.source||'ha_statistics',records:accepted});
   for(const record of accepted){const key=channel.id+'|'+record.day+'|'+record.solar;(index.get(key)||index.set(key,[]).get(key)).push(record);}
   for(const [at] of observed){if(at<cutoff)continue;const date=localParts(at,c.timezone).date,key=channel.id+'|'+seasonDay(date)+'|'+Math.floor(solarHour(at+1800000,c.location.longitude||0));(observedIndex.get(key)||observedIndex.set(key,[]).get(key)).push(date);}
   const meta={id:channel.id,name:channel.name,basis:channel.basis,estimated:channel.estimated===true,source:channel.source||'ha_statistics',rows:accepted.length,observedRows:observed.size,days:dayGroups.size,years:[...new Set(accepted.map(r=>r.year))],start:accepted[0]?.at??null,end:accepted.at(-1)?.at??null,rejected,invalid:channel.invalid||0,unknownQuality:unknown,referenceDiagnostics};channels.push({...channel,meta,observed,acceptedStarts:new Set(accepted.map(row=>row.at))});summary.channels.push(meta);
@@ -91,7 +93,7 @@ export function createHistoricalProfile(archive,c,now=Date.now()){
   const measurement=channel.observed.get(start),actualExcludedFromLearning=!!measurement&&!channel.acceptedStarts.has(start);
   const result={start,channel:channelId,actualKWh:measurement?.kWh??null,actualQuality:measurement?.quality??null,actualExcludedFromLearning,clearKWh:clear,maxKWh:values.length?Math.max(...values):null,p95KWh:quantile(values,opts.percentile),medianKWh:quantile(values,.5),attainableKWh:attainable,ratio,days:days.size,years:[...years].sort(),brightDays:brightDays.size,brightYears:brightYears.size,referenceDays,referenceYears,referenceMethod:method,statisticalSupportDays:statistical.supportDays,statisticalSupportYears:statistical.supportYears,validCoverage:statistical.coverage,availableDays:new Set(allDates).size,fragmentDays:new Set(bright.filter(r=>r.reference==='fragment').map(r=>r.date)).size,...readiness,quality:records.some(r=>r.quality==='unknown')?'część jakości historycznej nieznana':'oznaczone poprawne pomiary'};cache.set(key,result);return result;
  }
- return {summary,hour};
+ return {summary,hour,roofLoss:roofLossMap(lossChannels,c,now,validGeometry)};
 }
 export function historicalDay(profile,date,c){const [begin,end]=dayBounds(date,c.timezone);return {...profile.summary,date,rows:profile.summary.channels.map(channel=>({...channel,hours:Array.from({length:(end-begin)/3600000},(_,i)=>profile.hour(channel.id,begin+i*3600000))}))};}
 export function applyHistoricalProfile(rows,profile,c){const opts={...historyDefaults,...c.historyProfile};for(const r of rows){r.beforeHistoryWh=r.wh;r.historyFactor=1;r.historyCheck={status:!opts.enabled?'disabled':'missing',reason:!opts.enabled?'Korekta historyczna wyłączona':'Brak potwierdzonego profilu AC całości'};}if(!opts.enabled||!profile)return;

@@ -1,3 +1,12 @@
+# 0.14.0
+
+- Mapa strat i różnic PV1/PV2: miesiące i godziny słoneczne, kwalifikowana historia HA/InfluxDB oraz oddzielne nowsze pomiary DC; bez ponownej korekty prognozy.
+- Pamięć resztowego błędu PV Lab: podobny sezon, pora i wyprzedzenie, malejąca waga starszych danych oraz zapis propozycji przed produkcją i późniejsza ocena. Wariant obserwacyjny.
+- Opcjonalne bezpośrednie modele ECMWF IFS, NOAA GFS, DWD ICON, Météo-France, UK Met Office i ECMWF AIFS przez Open-Meteo; archiwum pogody i niezależne, eksperymentalne krzywe produkcji. Bez wpływu na publikowaną pogodę, prognozę końcową i Auto.
+- Szersza mapa energii: co najmniej godziny 07–17, margines wokół produkcji, przewijanie i pełna doba.
+- Średnia temperatury domu i paczkomatu jako domyślne odniesienie porównań; obydwa pomiary osobno na wykresach i w tabeli, pełne identyfikatory encji dostawców. Brak jednego pomiaru nie staje się średnią.
+- Laboratorium a produkcja: przyczyny pustych wyników, wyjaśnienie MAE i wykresu oraz pomijanie nocnych zer na wspólnej próbce danej metody. Instrukcja uzupełniona o rozdziały 37–38.
+
 # 0.13.0
 
 - Mapa dostępnej energii: siedem dni, godziny w kWh, przełączanie PV / domu / energii po odjęciu domu i zatwierdzonych cykli; działanie na telefonie i obsługa zmiany czasu.

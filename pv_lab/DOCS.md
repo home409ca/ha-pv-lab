@@ -1,8 +1,8 @@
 # PV Lab — pełna instrukcja użytkownika
 
-<!-- pv-lab-manual-version: 0.13.0 -->
+<!-- pv-lab-manual-version: 0.14.0 -->
 
-**Wersja aplikacji i instrukcji: 0.13.0.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
+**Wersja aplikacji i instrukcji: 0.14.0.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
 
 ## 1. Cel i zasada działania
 
@@ -16,6 +16,7 @@ PV Lab tworzy jedną prognozę produkcji AC z prognoz dostawców, pomiarów i hi
 | Historyczny potencjał całości AC | Tak, po kwalifikacji — ogranicza wynik godzinowy według poziomu po normalizacji. |
 | Ostrożniejsza prognoza na jutro | Tak — po ryzyku sieci; wyłącznie obniża następną dobę, gdy wcześniejsza ocena uzasadnia źródło odniesienia. |
 | Ryzyko przestojów | Tak, po kwalifikacji — odejmuje oczekiwaną stratę. |
+| Pamięć korekt i bezpośrednie modele pogody | Nowe warianty obserwacyjne; 0% wpływu na końcową prognozę i Auto. |
 | Panele i zacienienie | Diagnostyka; nie jest dodatkowym mnożnikiem prognozy. |
 | Historia i trendy | Widok opisowy; te same dane mogą zasilać kwalifikowany potencjał. |
 | Raport porównań | Ocenia wcześniejsze wyniki, nie zmienia przeszłości. |
@@ -395,6 +396,8 @@ Profile wpływają na planowanie i optymalizator, nie prognozę PV.
 
 <!-- tab:panels -->
 ## 9. Panele i zacienienie
+
+Mapa strat i różnic PV1/PV2 porównuje wysoki poziom produkcji z modelem odniesienia, osobno według miesiąca i godziny słonecznej. Przełączysz wieloletnie kanały HA/InfluxDB i nowsze pomiary DC laboratorium. Szczegóły, kwalifikacja i ograniczenia: rozdział 37.
 
 Każda połać ma osobną mapę paneli. Układ początkowy odwzorowuje numerowany schemat: PV1 01–11, PV2 01–07, z przerwami. Na panelu widać numer i aktualną moc W. Bursztynowy kolor oznacza najniższą historyczną relację poniżej 80%; szary oznacza brak bieżącego pomiaru. Relacja i moc nie muszą dotyczyć tej samej chwili. Najniższa relacja jest także w podpowiedzi, szczegóły w tabeli.
 
@@ -1509,7 +1512,7 @@ Archiwum weather-calendar-RRRR-MM-DD.json przechowuje osobne kompaktowe pomiary 
 
 ### 36.1. Co widać na mapie
 
-Mapa w Przeglądzie oraz Prognozie przedstawia najbliższe siedem lokalnych dni. Wiersze to dni, kolumny to początki godzin; 10 oznacza 10:00–11:00. Możesz wybrać Dostępną energię (domyślnie), Produkcję PV albo Zużycie domu. Kolor pokazuje ilość energii w kWh względem maksimum aktualnego widoku, a nie prawdopodobieństwo. Dokładne wartości znajdziesz po kliknięciu komórki. Przełącznik Cała doba odsłania nocne godziny. Na telefonie mapę można przewijać w poziomie.
+Mapa w Przeglądzie oraz Prognozie przedstawia najbliższe siedem lokalnych dni. Wiersze to dni, kolumny to początki godzin; 10 oznacza 10:00–11:00. Możesz wybrać Dostępną energię (domyślnie), Produkcję PV albo Zużycie domu. Kolor pokazuje ilość energii w kWh względem maksimum aktualnego widoku, a nie prawdopodobieństwo. Dokładne wartości znajdziesz po kliknięciu komórki. Przełącznik Cała doba odsłania nocne godziny. Domyślny zakres obejmuje co najmniej kolumny 07–17 oraz margines wokół wcześniejszej/późniejszej produkcji. Na telefonie mapę można przewijać w poziomie.
 
 Kropka oznacza minioną godzinę. Kreska oznacza brak pełnych danych; nie jest zerem. Gwiazdka oznacza wyłącznie pozostałą część bieżącej godziny od czasu obliczenia podglądu. Dla tej części proporcjonalnie dzielimy energię kwadransów, więc jest to szacunek, a nie pomiar. Symbol zegara oznacza odjęcie rezerwacji zatwierdzonego cyklu. Przy zmianie czasu zachowujemy rzeczywiste 23/25 godzin; druga godzina 02 ma osobną kolumnę 02 (2).
 
@@ -1549,4 +1552,65 @@ Mapa nie tworzy osobnego archiwum, nie usuwa pomiarów, nie zmienia wag, prognoz
 
 ### 36.5. Pozostałe etapy rozwoju
 
-Etap 1 jest gotowy. Do wdrożenia pozostają: etap 2 — mapa strat PV1/PV2, adaptacyjna pamięć korekt i obserwacyjne eksperymenty z dodatkowymi modelami pogody; etap 3 — czytelna karta kondycji instalacji. To kierunki kolejnych aktualizacji, nie funkcje uruchomione w 0.13.0.
+Etap 1 jest gotowy. W 0.14.0 dodano etap 2 opisany w rozdziale 37: diagnostykę strat połaci, pamięć korekt w obserwacji i eksperymenty z modelami pogody. Do wdrożenia pozostaje etap 3 — czytelna karta kondycji instalacji.
+
+
+## 37. Mapa strat, pamięć korekt i modele pogody (0.14.0 — etap 2)
+
+### 37.1. Mapa różnic połaci
+
+W Panele i zacienienie znajduje się Mapa strat i różnic PV1/PV2. Wiersz oznacza miesiąc, kolumna godzinę słoneczną, zależną od długości geograficznej i równania czasu. Nie jest to godzina zegarowa. Każda połać ma własną mapę. Kliknij komórkę, aby zobaczyć dokładną relację produkcja/model i liczebność.
+
+Wybór Historia HA i InfluxDB korzysta z istniejącego, połączonego profilu historycznego bez ponownego importu i bez kopiowania surowych danych. Statystyki HA zachowują pierwszeństwo, konflikty i wykluczenia zachowują swoje oznaczenia. Wybór Nowsze pomiary DC korzysta z oryginalnych, poprawnie rozliczonych godzin laboratorium z aktualnej konfiguracji. Tych źródeł i podstaw AC/DC nie łączymy w jednym percentylu. Szacowany podział AC z prądów i napięć DC jest wyraźnie oznaczony.
+
+Komórka przedstawia 100 × (1 − 90. percentyl relacji energia/model bezchmurnego nieba). Wymaga minimum trzech różnych dni z danymi. 20% oznacza wysoki obserwowany poziom produkcji o 20% niższy od modelu; −10% oznacza o 10% wyższy. Pomarańcz oznacza wynik poniżej modelu, turkus powyżej, kreska brak odpowiedniej próby. To nie jest sprawność paneli ani niezależny pomiar fizycznej straty.
+
+Archiwum wymaga jakości valid, wstępnej kwalifikacji jasnego dnia lub stabilnego fragmentu z istniejącego profilu, energii modelu co najmniej 0,05 kWh i zakończonej godziny. Nieznanej jakości nie zamieniamy na poprawną. Obowiązują wykluczenia dat, podejrzenia śniegu i zgodność geometrii. Nowsze pomiary DC wymagają trainEligible i jasnej pogody w zapisanej prognozie; prognozowana jasna pogoda nie jest dowodem faktycznie bezchmurnej godziny. Różnice mogą obejmować chmury, temperaturę, cień i uproszczenie modelu. Mapa nie potwierdza awarii i nie odejmuje niczego od prognozy końcowej.
+
+### 37.2. Pamięć korekt
+
+W Prognozach znajduje się osobna Pamięć korekt prognozy. Z wcześniejszych błędów końcowego PV Lab uczymy obserwacyjny wariant, bez mnożenia przez mapę połaci i bez kolejnej kopii historii. Pamięć odtwarza się po restarcie z trwałych lab-day-RRRR-MM-DD.json; w obliczeniach używa ostatnich 90 dni.
+
+Porównujemy tę samą konfigurację, tryb bieżący lub na jutro, przedział wyprzedzenia 0–6, 6–24 albo 24–72 h, porę słoneczną z tolerancją 1,5 godziny oraz porę roku z tolerancją 45 dni. Wymagamy wcześniejszego zapisu przed produkcją, rozliczenia przed uczeniem, minimum 20 godzin z 7 różnych dni i bazowej energii co najmniej 0,05 kWh. Luki, przestoje, blokady produkcji, niepoprawne napięcie i status nie uczą pamięci.
+
+Ważona mediana relacji pomiar/prognoza używa połowy wagi po 21 dniach. Pojedynczą relację ograniczamy do 0,25–2; medianę do 0,75–1,15. Siła rośnie stopniowo z liczbą godzin i dni do 60 godzin oraz 21 dni. Propozycja na jutro jest pokazana razem z liczebnością, a nie jako pewne prawdopodobieństwo. Dla horyzontu ponad 72 godziny nie powstaje propozycja.
+
+Wariant memory jest zapisywany przed produkcją i oceniany później na dokładnie tych samych godzinach co bazowy PV Lab. Ocena potwierdzenia korzysta z dotychczasowej funkcji laboratorium: minimum 100 wspólnych godzin z 14 dni, poprawa co najmniej 2% i sprawdzenie powtarzalności przez losowanie całych dni. Nawet potwierdzenie w obserwacji nie przełącza sterowania. W 0.14.0 udział pamięci w końcowej prognozie, Energii, planowaniu i Auto wynosi 0%. Nie deklarujemy poprawy na danych, których jeszcze nie zmierzono.
+
+### 37.3. Bezpośrednie modele Open-Meteo
+
+W Pogodzie otwórz Eksperymenty z modelami pogody. Pobieranie jest domyślnie wyłączone. Zaznacz Pobieraj modele bezpośrednio z Open-Meteo, wybierz modele i zapisz. Początkowo zaznaczone są ECMWF IFS 0,25°, NOAA GFS Global i DWD ICON Seamless. Możesz wybrać także Météo-France Seamless, UK Met Office Seamless i ECMWF AIFS 0,25°. Nie jest to sześć nowych encji weather HA ani włączenie tych źródeł do publikowanej mieszanki.
+
+Po włączeniu aplikacja wysyła lokalizację instalacji do stałego adresu api.open-meteo.com/v1/forecast. Bez klucza API dla zastosowania domowego, zgodnie z aktualnymi warunkami Open-Meteo. Źródła i licencja CC BY 4.0 są podlinkowane na ekranie. Odczyt następuje co 6 godzin, z limitem czasu 15 sekund na model i niezależną obsługą błędów. Ręczne zapisanie wyboru pozwala ponowić próbę. Harmonogram kolejnej próby jest zachowany po restarcie.
+
+Pobieramy cztery doby temperatury, zachmurzenia i składników promieniowania: GHI, DHI oraz DNI. Czasy są w UTC jako uniksowe sekundy; jednostki sprawdzamy jawnie. Null i nieznana jednostka nie stają się zerem. Promieniowanie średnie dotyczy poprzedniej godziny, dlatego przypisujemy je do przedziału kończącego się we wskazanym czasie. Temperatura pozostaje przy czasie wskazanym przez API. Czas odczytu jest znany, ale czas wydania pojedynczego modelu pozostaje nieznany. Brak lub błąd modelu nie blokuje pozostałych.
+
+Oryginalne prognozy trafiają do tych samych pięciu wersji w Pogoda: prognoza a pomiar — dwa dni wcześniej, dzień wcześniej, aktualna przed godziną, do 08:00 i do 14:00. Nie uzupełniamy wcześniejszych wersji dzisiejszym modelem. W rankingu uwzględniamy wspólne zakończone godziny z pomiarem. Dostawca zaczynający dzisiaj nie ma automatycznie wielomiesięcznego rankingu. Bez czujnika promieniowania nie oceniamy trafności promieniowania.
+
+### 37.4. Eksperymentalna produkcja z modeli
+
+GHI, DHI i DNI są rzutowane na połacie według ich azymutu, nachylenia i położenia Słońca w dwunastu odcinkach pięciominutowych. Rozproszone promieniowanie jest izotropowe; odbicie od podłoża ma albedo 0,2. Następnie stosujemy te same współczynniki dcFactor i acEfficiency co w modelu odniesienia i limit falownika. Wynik godziny jest w kWh. Nie dodajemy kolejnej kalibracji, korekty cienia, modelu temperatury panelu ani strat z mapy.
+
+To uproszczona niezależna prognoza porównawcza. Nie zastępuje dostawców PV. Brak któregokolwiek składnika promieniowania pozostawia brak wariantu. Źródło starsze niż 8 godzin, z błędem albo z innej lokalizacji nie tworzy nowej prognozy do oceny. Przeliczenia krzywej są buforowane do zmiany modelu lub geometrii, zamiast powtarzane dla każdej komórki ekranu.
+
+W Porównaniu prognoz i produkcji rozwiń Eksperymentalne modele pogody pod legendą. Możesz nałożyć wybrane linie. Są też w Laboratorium a produkcja i w ocenie wariantów. Ukrycie linii nie wyłącza archiwizacji ani nie zmienia wag. Wszystkie modele, pamięć i ML mają nadal 0% wpływu na prognozę końcową i Auto.
+
+### 37.5. Zapis i brak wyników
+
+weather-models.json zawiera ustawienia, terminy prób i ostatnie krzywe. weather-model-RRRR-MM-DD.jsonl zachowuje kompaktowe odczyty, kompresowane bezstratnie GZIP. Niezmieniony odczyt ma odwołanie zamiast drugiej pełnej kopii. weather-calendar-RRRR-MM-DD.json zawiera zamrożone wersje do oceny pogody, a lab-day-RRRR-MM-DD.json wcześniejsze warianty produkcji i późniejsze pomiary. Wszystko jest w kopii PV Lab; modele także w eksporcie pogody. Nowe pliki nie są automatycznie kasowane. Wyłączenie pobierania nie usuwa archiwów.
+
+Puste modele oznaczają oczekiwanie na dane, spełnienie warunków lub późniejszy pomiar, a nie zerowy błąd. W tabeli Laboratorium a produkcja jest teraz osobna przyczyna braku wyniku dla każdej metody. Korekta pogodowa wymaga podobnych warunków i zapisanej prognozy zachmurzenia. Korekta bieżąca wymaga dwóch poprawnych godzin z ostatnich czterech i dotyczy najbliższych sześciu godzin dzisiejszego dnia. Przedział wymaga 70 godzin z 14 dni dla danego trybu i wyprzedzenia. Sama ilość danych ML nie spełnia tych warunków za inne modele. Pod tabelą obliczeń widać liczby zakończonych godzin z pomiarem, godzin dopuszczonych do uczenia oraz zgodnych godzin z prognozą zachmurzenia. Energia ze statystyk może wystarczyć do oceny ML, lecz nie zastępuje poprawnych próbek mocy, statusu i napięcia potrzebnych do uczenia własnych korekt.
+
+Laboratorium a produkcja pokazuje zwykły średni błąd bezwzględny MAE, bez asymetrycznej kary 100%/50%. Każda metoda ma własną, jawną próbkę wspólnych godzin z PV Lab. Pomijamy nocne zera, gdy pomiar, baseline i wariant są poniżej 0,02 kWh. Inna liczebność oznacza inne porównanie. Mediana wariantu przedziału jest bazowym PV Lab, więc jej MAE nie mierzy jakości granic; granice oceniasz przez pokrycie P10/P90 w laboratorium. Wykres przedstawia ostatni zapisany dzień w wybranym zakresie; tabela podsumowuje cały zakres. Brak nie jest interpolowany w rzeczywistą prognozę.
+
+Etap 2 jest gotowy w trybie diagnostyki i obserwacji nowych wariantów. Do wdrożenia pozostaje etap 3 — karta kondycji instalacji. Automatyczne dopuszczenie nowych korekt do sterowania wymaga osobnego sprawdzenia rzeczywistej przewagi.
+
+## 38. Pogoda: średnia obu czujników i czytelne porównania (0.14.0)
+
+Domyślnym odniesieniem temperatury w porównaniach historycznych jest teraz średnia godzinowa domu i paczkomatu. Wybór działa wspólnie na pomiar, błędy godzinowe, ranking wybranej wersji prognozy i porównanie rano/po południu. Nadal możesz ręcznie wybrać sam dom albo paczkomat. Nie zmieniamy zapisanych encji, nie nadpisujemy dawnych pomiarów i nie przełączamy publikowanej pogody ani wejścia ML.
+
+Średnia jest dostępna tylko przy dwóch różnych, poprawnych średnich z tej samej rzeczywistej godziny. Jednostki są normalizowane przed uśrednieniem. Brak jednego czujnika pozostawia średnią pustą, bez przechodzenia na drugi. Na wykresie i w tabeli godzinowej widoczne są też osobno dom i paczkomat, z możliwością ukrycia linii. Dotyczy to także głównego wykresu Pogoda — jakość i źródła: pomiary obejmują zakończone godziny, a przyszłość nadal pokazuje tylko prognozy. Inne parametry korzystają ze swoich rzeczywistych, archiwalnych odniesień, jeżeli są dostępne.
+
+W legendzie, tabelach źródeł i rankingach dostawców HA pokazujemy pełne identyfikatory encji weather, zamiast krótkich nazw integracji. Modele bezpośrednie mają osobne identyfikatory model.* i pełne nazwy w sekcji modeli. Starsze rankingi temperatury względem samego domu nie są mieszane z nowym rankingiem względem średniej; pozostają w archiwum, a do ocen użyj wybranego odniesienia w historii pogody.
+
+Średnia jest umownym odniesieniem, nie pomiarem wzorcowym. Dom i paczkomat są jednakowo oddalone od swojej średniej; na tej podstawie nie można uznać jednego czujnika za trafniejszy. Przebiegi oraz rankingi względem każdego czujnika pomagają wykryć mikroklimat i nagrzewanie, ale wiarygodność montażu trzeba ocenić niezależnie.
