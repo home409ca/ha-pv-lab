@@ -1,3 +1,11 @@
+# 0.15.0
+
+- Karta kondycji instalacji w Przeglądzie: proste podsumowanie, priorytety do sprawdzenia i sześć rozwijanych obszarów z danymi, wyjaśnieniem i odnośnikiem.
+- Rozróżnienie nocy, braków, starych odczytów, błędów HA, statusu falownika, podwyższonego napięcia, ręcznego ograniczenia i istniejącego podejrzenia zasłonięcia.
+- Powtarzalnie niższa moc panelu oceniana tylko na tej samej połaci, z 30-minutowym oknem i kontrolą jakości. Braki historii nie oznaczają uszkodzenia.
+- Długoterminowy sygnał PV1/PV2 wymaga zgodnej konfiguracji i świeżych porównywalnych dni; eksperymentalne źródła nie są traktowane jako obowiązkowe dane instalacji.
+- Podgląd bez nowych zapytań, zapisów historii, zmian algorytmów prognozy ani sterowania. Zaktualizowana instrukcja, rozdział 39; trzy uzgodnione etapy zakończone.
+
 # 0.14.0
 
 - Mapa strat i różnic PV1/PV2: miesiące i godziny słoneczne, kwalifikowana historia HA/InfluxDB oraz oddzielne nowsze pomiary DC; bez ponownej korekty prognozy.

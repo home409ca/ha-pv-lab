@@ -1,8 +1,8 @@
 # PV Lab — pełna instrukcja użytkownika
 
-<!-- pv-lab-manual-version: 0.14.0 -->
+<!-- pv-lab-manual-version: 0.15.0 -->
 
-**Wersja aplikacji i instrukcji: 0.14.0.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
+**Wersja aplikacji i instrukcji: 0.15.0.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
 
 ## 1. Cel i zasada działania
 
@@ -17,6 +17,7 @@ PV Lab tworzy jedną prognozę produkcji AC z prognoz dostawców, pomiarów i hi
 | Ostrożniejsza prognoza na jutro | Tak — po ryzyku sieci; wyłącznie obniża następną dobę, gdy wcześniejsza ocena uzasadnia źródło odniesienia. |
 | Ryzyko przestojów | Tak, po kwalifikacji — odejmuje oczekiwaną stratę. |
 | Pamięć korekt i bezpośrednie modele pogody | Nowe warianty obserwacyjne; 0% wpływu na końcową prognozę i Auto. |
+| Karta kondycji instalacji | Podsumowanie diagnostyki; 0% dodatkowego wpływu na prognozę i sterowanie. |
 | Panele i zacienienie | Diagnostyka; nie jest dodatkowym mnożnikiem prognozy. |
 | Historia i trendy | Widok opisowy; te same dane mogą zasilać kwalifikowany potencjał. |
 | Raport porównań | Ocenia wcześniejsze wyniki, nie zmienia przeszłości. |
@@ -55,6 +56,8 @@ Prognoza jest kwadransowa. Godziny wyświetla się w ustawionej strefie, domyśl
 
 <!-- tab:overview -->
 ## 3. Przegląd
+
+**Kondycja instalacji:** zwięzłe podsumowanie pod kafelkami energii, z liczbą obszarów do sprawdzenia i braków danych. Rozwiń Sprawdź obszary instalacji, żeby zobaczyć falownik, sieć, panele, porównanie PV1/PV2, połączenie i źródła prognoz. Szczegóły, dane i zalecenia opisuje rozdział 39.
 
 **Mapa dostępnej energii:** godziny najbliższych siedmiu dni, z produkcją PV, zużyciem domu i energią po odjęciu domu oraz zatwierdzonych cykli. Kliknij komórkę, aby zobaczyć składniki i zakres niepewności. Mapa jest także w Prognozie. Szczegóły i ograniczenia: rozdział 36.
 
@@ -1552,7 +1555,7 @@ Mapa nie tworzy osobnego archiwum, nie usuwa pomiarów, nie zmienia wag, prognoz
 
 ### 36.5. Pozostałe etapy rozwoju
 
-Etap 1 jest gotowy. W 0.14.0 dodano etap 2 opisany w rozdziale 37: diagnostykę strat połaci, pamięć korekt w obserwacji i eksperymenty z modelami pogody. Do wdrożenia pozostaje etap 3 — czytelna karta kondycji instalacji.
+Etap 1 jest gotowy. W 0.14.0 dodano etap 2 opisany w rozdziale 37: diagnostykę strat połaci, pamięć korekt w obserwacji i eksperymenty z modelami pogody. W 0.15.0 dodano etap 3 — kartę kondycji instalacji, opisaną w rozdziale 39.
 
 
 ## 37. Mapa strat, pamięć korekt i modele pogody (0.14.0 — etap 2)
@@ -1603,7 +1606,7 @@ Puste modele oznaczają oczekiwanie na dane, spełnienie warunków lub później
 
 Laboratorium a produkcja pokazuje zwykły średni błąd bezwzględny MAE, bez asymetrycznej kary 100%/50%. Każda metoda ma własną, jawną próbkę wspólnych godzin z PV Lab. Pomijamy nocne zera, gdy pomiar, baseline i wariant są poniżej 0,02 kWh. Inna liczebność oznacza inne porównanie. Mediana wariantu przedziału jest bazowym PV Lab, więc jej MAE nie mierzy jakości granic; granice oceniasz przez pokrycie P10/P90 w laboratorium. Wykres przedstawia ostatni zapisany dzień w wybranym zakresie; tabela podsumowuje cały zakres. Brak nie jest interpolowany w rzeczywistą prognozę.
 
-Etap 2 jest gotowy w trybie diagnostyki i obserwacji nowych wariantów. Do wdrożenia pozostaje etap 3 — karta kondycji instalacji. Automatyczne dopuszczenie nowych korekt do sterowania wymaga osobnego sprawdzenia rzeczywistej przewagi.
+Etap 2 jest gotowy w trybie diagnostyki i obserwacji nowych wariantów. Etap 3 — karta kondycji instalacji — został dodany w 0.15.0; patrz rozdział 39. Automatyczne dopuszczenie nowych korekt do sterowania wymaga osobnego sprawdzenia rzeczywistej przewagi.
 
 ## 38. Pogoda: średnia obu czujników i czytelne porównania (0.14.0)
 
@@ -1614,3 +1617,56 @@ Domyślnym odniesieniem temperatury w porównaniach historycznych jest teraz śr
 W legendzie, tabelach źródeł i rankingach dostawców HA pokazujemy pełne identyfikatory encji weather, zamiast krótkich nazw integracji. Modele bezpośrednie mają osobne identyfikatory model.* i pełne nazwy w sekcji modeli. Starsze rankingi temperatury względem samego domu nie są mieszane z nowym rankingiem względem średniej; pozostają w archiwum, a do ocen użyj wybranego odniesienia w historii pogody.
 
 Średnia jest umownym odniesieniem, nie pomiarem wzorcowym. Dom i paczkomat są jednakowo oddalone od swojej średniej; na tej podstawie nie można uznać jednego czujnika za trafniejszy. Przebiegi oraz rankingi względem każdego czujnika pomagają wykryć mikroklimat i nagrzewanie, ale wiarygodność montażu trzeba ocenić niezależnie.
+
+
+## 39. Kondycja instalacji (0.15.0 — etap 3)
+
+### 39.1. Gdzie jest karta i co oznacza wynik
+
+Kondycja instalacji jest w Przeglądzie, pod czterema głównymi kafelkami, przed mapą dostępnej energii. Domyślnie pokazuje krótkie podsumowanie, czas obliczenia oraz liczbę obszarów do sprawdzenia i obszarów z niepełnymi danymi. Gdy coś wymaga uwagi, nad szczegółami pojawia się lista Najpierw sprawdź z odnośnikami do właściwych zakładek. Rozwiń Sprawdź obszary instalacji, a następnie Szczegóły i zalecenie wybranego obszaru.
+
+Nie wyliczamy arbitralnej oceny 0–100%. Komunikat Bez wykrytych nieprawidłowości w dostępnych danych nie potwierdza pełnej sprawności ani braku awarii. Ocena częściowa ma jawną liczbę braków; brak danych nie jest zerową produkcją ani stratą. Wymaga sprawdzenia może dotyczyć samego połączenia lub prognoz, a nie fizycznej instalacji. Noc ma neutralny opis i wstrzymuje ocenę względnej mocy paneli. Demonstracja nie przedstawia danych jako pomiarów Twojej instalacji.
+
+Kolor zielony oznacza brak sygnału problemu w wykonanym sprawdzeniu, bursztynowy wskazanie do sprawdzenia, szary niepełne dane, niebieski informację lub noc. Znaczenie zawsze jest też zapisane słownie. Szczegóły bieżącej jakości z wcześniejszego widoku pozostają dostępne niżej jako rozwijana sekcja.
+
+### 39.2. Połączenie i falownik
+
+Połączenie wymaga skonfigurowanego HA, ostatniego poprawnego odczytu nie starszego niż większa z wartości: 5 minut lub trzy okresy pollSeconds, oraz braku błędu ostatniego odczytu. Błąd HTTP, np. 502, nie jest ukrywany przez wcześniejszy poprawny pomiar. Karta pokazuje wtedy niepewność bieżącej pracy i zaleca sprawdzenie połączenia.
+
+Moc pochodzi z ustawionej encji entities.power i wymaga W albo kW. Świeżość każdej encji jest liczona z last_reported, a gdy go brak, last_updated, według quality.staleSeconds. Puste, unknown, unavailable, ujemne, stare, z przyszłości i z nieprawidłową jednostką pozostają brakami. Przeliczenie 1 kW = 1000 W nie zmienia jednostek w innych modułach. Czas obliczenia karty nie odmładza starych pomiarów; w szczegółach widać czas danych.
+
+Status porównujemy wyłącznie z normalStatuses zapisanymi w konfiguracji. Przy Słońcu co najmniej 10° nad horyzontem inny świeży status daje wskazanie do sprawdzenia z oryginalnym tekstem HA i oczekiwanymi statusami. Przy niskim Słońcu nie rozpoznajemy awarii na podstawie samego statusu. Nocne czuwanie i zero W nie są alarmem. Dzienne pojedyncze zero W również nie potwierdza śniegu ani usterki — może wynikać z pogody lub ograniczenia pracy.
+
+Ręcznie ustawiona ograniczona dostępność ma opis ustawienia użytkownika. Istniejące aktywne podejrzenie zasłonięcia ma osobny komunikat i odnośnik do korekty; karta nie wykrywa śniegu ponownie i nie mnoży jego współczynnika. Pierwszeństwo ma wiarygodność bieżących danych, więc przy błędzie połączenia nie potwierdzamy aktualnej pracy na podstawie starej próbki.
+
+### 39.3. Napięcie sieci
+
+Każda skonfigurowana faza wymaga świeżej wartości w V. Co najmniej jedna znana faza na lub ponad quality.voltageWarning daje wskazanie Podwyższone napięcie, również gdy inna faza nie ma pomiaru. Próg jest ustawieniem użytkownika, domyślnie 253 V. Sam próg nie potwierdza wyłączenia ani jego przyczyny. Szczegóły podają odczyty i prowadzą do Napięcia i przestoje.
+
+Brak jednej fazy ogranicza ocenę całej sieci. Dzienne 0 V daje zalecenie sprawdzenia pomiaru i sieci, bez orzekania przyczyny. Nocne 0 V raportowane przez falownik nie potwierdza zaniku zasilania; jest opisane jako brak pełnej oceny. Nie odtwarzamy surowych napięć z archiwum i nie zmieniamy ich retencji.
+
+### 39.4. Panele i optymalizatory
+
+Liczymy świeże bieżące odczyty skonfigurowanych encji mocy optymalizatorów. 12/18 danych w starym InfluxDB nie jest oceną bieżącej sprawności 18 paneli. Brak odczytu jest brakiem, nie zerem; pojedynczy niski odczyt nie jest ostrzeżeniem o słabszym panelu.
+
+Dodatkowe wskazanie powtarzalnej różnicy wymaga 30-minutowego okna rzeczywistych, zweryfikowanych próbek, z pokryciem co najmniej 95%. Przerwy nie mogą przekraczać quality.maxGapSeconds. Wykluczamy importowane i niezweryfikowane próbki, nieprawidłowy status, brak/wysokie napięcie i blokadę produkcji. Początek okna musi przypadać przy Słońcu co najmniej 10° nad horyzontem; także bieżąca ocena nie odbywa się przy niskim Słońcu.
+
+Panel porównujemy wyłącznie z pozostałymi panelami tej samej połaci. Potrzeba minimum trzech paneli oraz odczytów co najmniej 70% pozostałych (nie mniej niż dwóch). Mediana ich mocy musi wynosić co najmniej 50 W. Wskazanie powstaje, jeśli obie granice kolejnych poprawnych odcinków są poniżej 50% mediany przez co najmniej 80% pokrytego czasu. Relacja i minuty są widoczne w szczegółach. Nie porównujemy mocy PV1 z PV2 i nie sumujemy wielokrotnie tej samej próbki czasu.
+
+Wskazanie może wynikać z cienia, różnicy pracy albo pomiaru i nie potwierdza uszkodzenia. Przy małej mocy, krótkim oknie lub niepełnej jakości pokazujemy Porównanie w toku zamiast zielonej oceny wykonanego testu. Przy niepełnym zestawie encji liczba odczytów i brakujące panele są jawne. Korzystamy z dostępnych wcześniejszych próbek po restarcie, bez odczekiwania nowego pełnego okna, jeżeli historia już spełnia warunki.
+
+### 39.5. Porównanie PV1/PV2 w dłuższym okresie
+
+Korzystamy z istniejącej diagnostyki DC laboratorium z etapu 2, z dodatkowymi warunkami świeżości. Wybieramy tę samą konfigurację, zapis przed godziną, pomiar i rozliczenie znane przed oceną, zgodny początek kalibracji oraz ostatnie 90 dni. Potrzeba poprawnej energii, prognozowanej klasy zachmurzenia i pomiarów DC obu połaci wraz z modelem odniesienia co najmniej 0,1 kWh. Zmiana konfiguracji nie przenosi starych wniosków na nowy układ.
+
+Diagnostyka wymaga 14 wcześniejszych dni i dwóch nowszych dni porównania. Oba nowsze dni muszą mieć porównywalne godziny z ostatnich 72 godzin; pojedynczy nowy odczyt nie odmładza starego wyniku. Dopasowanie używa podobnej pory słonecznej i tej samej zapisanej klasy zachmurzenia. Istniejący algorytm wskazuje powtarzalną relację poniżej 70% poprzedniego poziomu w co najmniej dwóch godzinach każdego nowszego dnia, przy relatywnie stabilniejszej drugiej połaci. Jeden kwalifikowany sygnał wystarcza do wskazania, nawet gdy nie można osobno ocenić drugiej połaci.
+
+Wspólnego spadku obu połaci nie przypisujemy automatycznie awarii jednej z nich. Za mała próba albo zbyt stare porównania pozostają brakiem oceny, a nie zdrowym wynikiem. Link prowadzi do map i paneli. To nadal diagnostyka DC i modelu, nie niezależny pomiar AC ani ocena wszystkich sezonów. Nie nakładamy dodatkowej korekty prognozy.
+
+### 39.6. Dostępność prognoz i wpływ na aplikację
+
+Ocenie podlegają tylko włączone główne źródła prognoz. Potrzeba przyszłych przedziałów oraz odczytu i obliczenia nie starszego niż większa z wartości: 30 minut lub dwa okresy forecastRefreshMinutes. Brak pojedynczego źródła pokazuje liczbę dostępnych dostawców i odnośnik do Źródła danych. Poprawne zerowe prognozy nie są brakiem. Czas odczytu nie jest potwierdzeniem czasu wydania modelu pogody; dostępność nie jest trafnością.
+
+Wyłączone lub uczące się ML, pamięć i modele eksperymentalne nie pogarszają automatycznie kondycji instalacji. Główne źródła nie są zastępowane eksperymentami. Karta czyta istniejące dane przy odświeżaniu Przeglądu: nie dodaje zapytań do HA, nie tworzy archiwum kondycji, nie usuwa danych i nie zmienia ustawień. Wpływ na końcową prognozę, Energię, planowanie, koszty, wagi i Auto wynosi 0%. Zalecenia prowadzą do istniejących ekranów, bez poleceń włączenia lub wyłączenia.
+
+Wszystkie trzy uzgodnione etapy zostały wdrożone: mapa dostępnej energii i niepewność, diagnostyka strat/pamięć/eksperymenty oraz karta kondycji. Nowe warianty etapu 2 pozostają w obserwacji, dopóki rzeczywiste oceny nie uzasadnią osobnego dopuszczenia ich wpływu.
