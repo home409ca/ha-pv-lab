@@ -1,3 +1,12 @@
+# 0.15.2
+
+- Bezstratne zmniejszenie zapisów: kompresja dużych archiwów JSON, próbek oraz dzienników wykonań i zmian. Ustawienia i klucze zachowują dotychczasowy format.
+- Zamknięte dni są przepakowywane z wielu dopisków GZIP do jednego strumienia; przed podmianą porównujemy rozpakowane bajty. Nie usuwamy rekordów, nie zaokrąglamy wartości i nie zmieniamy retencji.
+- Pamięć wykonanych pakowań ogranicza ponowne przeliczanie niezmienionych plików. Pliki i retencja pokazuje ostatnią odzyskaną przestrzeń oraz poprawne pobieranie JSON/JSONL/GZIP.
+- Zagnieżdżone dane kopii JSON i GZIP są eksportowane strumieniowo. Dzienniki pogody czytamy partiami dobowymi, bez składania wieloletniego archiwum w jeden tekst lub jedną tablicę.
+- Karta HA ma wersjonowaną ścieżkę zasobu i zależności; zachowano starszy adres. W szczegółach ? widoczna jest wersja karty. Zapas PV pokazuje także 0 kWh, domyślnie przy włączonym pasku energii.
+- Historia, ustawienia, profile i reguły obliczeń oraz Auto pozostają zachowane.
+
 # 0.15.1
 
 - Rozliczenie wykonanych planów: zamknięte godziny liczników energii sieci oraz zmierzony przebieg urządzeń. Brak lub opóźnienie starej encji domu nie unieważnia kosztu z poprawnych liczników.

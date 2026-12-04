@@ -57,7 +57,9 @@ class DashboardComponentTests(unittest.IsolatedAsyncioTestCase):
         await asyncio.gather(self.module.async_setup_dashboard(self.hass), self.module.async_setup_dashboard(self.hass))
         self.hass.http.async_register_static_paths.assert_awaited_once()
         self.js.assert_called_once()
-        self.assertIn("pv-lab-plan-card.js?v=0.15.1", self.js.call_args.args[1])
+        paths = self.hass.http.async_register_static_paths.call_args.args[0]
+        self.assertEqual([path[0] for path in paths], ["/pv_lab_frontend/0.15.2", "/pv_lab_frontend"])
+        self.assertEqual(self.js.call_args.args[1], "/pv_lab_frontend/0.15.2/pv-lab-plan-card.js?v=0.15.2")
         self.assertTrue((ROOT / "www/pv-lab-plan-card.js").is_file())
 
     async def test_card_is_registered_before_offline_app_aborts_entry_setup(self):

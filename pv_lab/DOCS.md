@@ -1,8 +1,8 @@
 # PV Lab — pełna instrukcja użytkownika
 
-<!-- pv-lab-manual-version: 0.15.1 -->
+<!-- pv-lab-manual-version: 0.15.2 -->
 
-**Wersja aplikacji i instrukcji: 0.15.1.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
+**Wersja aplikacji i instrukcji: 0.15.2.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
 
 ## 1. Cel i zasada działania
 
@@ -565,7 +565,7 @@ Brak automatycznego kasowania prognozy Energii nie chroni przed usunięciem dany
 
 Przy pierwszym starcie dzienniki forecast-RRRR-MM-DD.jsonl i published-RRRR-MM-DD.jsonl są kompresowane algorytmem GZIP na miejscu. Przed atomową podmianą sprawdzamy, że rozpakowane bajty są identyczne z oryginałem. Wszystkie rekordy, czasy wydań, źródła, warianty i precyzja pozostają. Nowe rekordy są dopisywane jako kolejne człony GZIP; format obsługuje także wcześniejszy zwykły tekst. Nie tworzymy drugiej trwałej kopii każdego pliku. Podczas podmiany potrzebne jest chwilowe miejsce na jeden plik tymczasowy. Uszkodzenie nie jest maskowane: przy urwanym końcu zachowujemy uszkodzone dane jako .partial i odzyskujemy poprawne rekordy, a przy błędzie sumy kontrolnej odczyt zgłasza błąd.
 
-Nazwy logiczne w /data pozostają takie same, ale zawartość tych dwóch rodzajów dzienników może być binarna GZIP. Przeglądarka plików pokazuje rzeczywisty rozmiar skompresowany i oznaczenie. „Podejrzyj” automatycznie rozpakowuje do czytelnego tekstu. „Pobierz GZIP” dodaje rozszerzenie .gz, a „Pobierz JSONL” pobiera rozpakowany tekst. Małe ustawienia, próbki, importowane dni i archiwum Energii zachowują wcześniejszy format. Starsza wersja aplikacji nie obsługuje nowego skompresowanego dziennika: przed powrotem trzeba rozpakować te dzienniki albo odtworzyć kopię dodatku HA.
+Nazwy logiczne w /data pozostają takie same, ale zawartość tych dwóch rodzajów dzienników może być binarna GZIP. Przeglądarka plików pokazuje rzeczywisty rozmiar skompresowany i oznaczenie. „Podejrzyj” automatycznie rozpakowuje do czytelnego tekstu. „Pobierz GZIP” dodaje rozszerzenie .gz, a „Pobierz JSON” lub „Pobierz JSONL” pobiera rozpakowany tekst zgodny z rozszerzeniem logicznym pliku. Od 0.15.2 próbki oraz duże pliki stanu i importowane dni również mogą mieć zawartość GZIP; małe ustawienia i klucze zachowują format tekstowy. Lista objętych danych, sprawdzanie zgodności i eksport: rozdział 41. Starsza wersja aplikacji nie obsługuje nowego skompresowanego dziennika: przed powrotem trzeba rozpakować te dzienniki albo odtworzyć kopię dodatku HA.
 
 Kompresja nie usuwa historii, ale nie wyłącza też ustawionej retencji. Wersje prognoz nadal mają skonfigurowany okres przechowywania, a archiwum prognozy Energii pozostaje trwałe. Nie zmieniamy liczby dni na potrzeby oszczędności miejsca. Informacja o oszczędności przy pierwszym starcie dotyczy skompresowanych dzienników; całość aplikacji obejmuje również inne dane.
 
@@ -1708,3 +1708,50 @@ Nie poluzowano bramek uczenia PV dotyczących jakości napięcia/statusu ani zas
 Pod paskiem udziału PV/bilansu i zakupu widoczny jest Zapas PV w kWh. To ta sama prognozowana nadwyżka po domu i urządzeniach w okresach pracy planu, którą podaje PV Lab, a nie cała pozostała produkcja do końca dnia. Poprawne zero jest pokazywane; brak liczby pozostaje kreską. Parametr show_pv_surplus: true jest domyślny; false ukrywa zapas. show_energy_bar: false ukrywa cały pasek i jego opisy.
 
 Większa nadwyżka energii daje większy margines energetyczny przy porównywalnych warunkach, ale nie jest procentem ufności, zapasem mocy W ani gwarancją pokrycia chwil grzania. Warto sprawdzić koszt przy gorszej pogodzie i minimalny zapas mocy w szczegółach ?. Samo pokazanie zapasu nie zmienia kolejności planów, zatwierdzonego terminu ani sterowania.
+
+
+## 41. Bezstratne pakowanie archiwów i duże kopie (0.15.2)
+
+### 41.1. Co zajmuje mniej miejsca
+
+Duże pliki stanu JSON o rozmiarze co najmniej 32 KiB zapisujemy jako GZIP. Dotyczy to modelu, statystyk, historycznej energii i InfluxDB, archiwów dostawców i Energii, raportów, historii zmian, cykli/profili, bazy domu i wykonanych planów, laboratoriów PV i pogody, ryzyka sieci, stanu dużego planu na karcie oraz dobowych archiwów Influx/laboratorium/kalendarza/obserwacji pogody. Nazwy logiczne plików w /data nie zmieniają się. Wszystkie odczyty aplikacji rozpoznają zarówno wcześniejszy JSON, jak i GZIP. Mały stan może pozostać tekstowy. Pliki konfiguracji settings.json i optimizer-settings.json, układ paneli, lista cykli planowania oraz klucze i hasła nie są automatycznie kompresowane przez tę migrację.
+
+Nowe dzienniki sample, revision i execution dołączają do dotychczas kompresowanych prognoz, publikacji, Auto i pogody. Dopisanie rekordu pozostaje trwałym dopiskiem na dysk, a nie buforem czekającym w pamięci na koniec godziny. Nie usuwamy pól, czasów, wariantów ani drobnych wartości i nie zmieniamy liczby dni przechowywania. Nie zastępujemy wielu pomiarów średnią. GZIP jest sposobem przechowania tej samej treści.
+
+### 41.2. Pierwsze uruchomienie i późniejsze dopiski
+
+Przy starcie stare kwalifikujące się pliki są pakowane na miejscu. Dzienniki zamkniętych dni UTC są ponownie kompresowane jako jeden strumień zamiast wielu oddzielnych dopisków GZIP, co pozwala wykorzystać podobieństwa kolejnych rekordów. Bieżące i przyszłe już skompresowane dzienniki nie są przepisywane podczas zwykłego dopisywania. Po zamknięciu dnia mogą zostać spakowane przy następnym utrzymaniu, wykonywanym co godzinę. Zwykły tekst bieżącego dnia można raz zamienić na GZIP, aby dopiski miały poprawny wspólny format.
+
+Każda podmiana zachowuje identyczne rozpakowane bajty. Przed rename sprawdzamy także odczyt pliku tymczasowego. Podmieniamy wyłącznie wtedy, gdy wynik jest mniejszy. Podczas tej operacji potrzebne jest chwilowe miejsce na jeden plik tymczasowy; nie pozostawiamy drugiej pełnej kopii każdego archiwum. Błąd odczytu, sumy kontrolnej lub zapisu pozostawia oryginał. Niedokończony koniec dziennika nadal korzysta z istniejącego mechanizmu odzyskiwania i zachowania .partial — pakowanie samo go nie obcina.
+
+storage-compression.json przechowuje rozmiary i czasy modyfikacji już sprawdzonych plików. Dzięki temu restart nie kompresuje ponownie całej niezmienionej historii. Nowy dopisek zmienia sygnaturę i umożliwia późniejsze przepakowanie zamkniętego dnia. Ten indeks nie jest historią pomiarów; brak lub uszkodzenie indeksu oznacza ponowne sprawdzenie plików, a nie usuwanie danych. Zapisy, pakowanie i retencja są kolejkowane, aby podmiana nie zgubiła równoległego dopisku.
+
+### 41.3. Rozmiary, podgląd i pobieranie
+
+Pliki i retencja nadal pokazuje rzeczywisty rozmiar katalogu danych oraz kodu. Przy przeglądarce plików widoczny jest czas ostatniego pakowania, które zmniejszyło dane, liczba plików i odzyskane MiB. To wynik konkretnej operacji, nie prognoza stałego rozmiaru. Lista ewentualnych pominiętych plików nie twierdzi, że ich dane zniknęły — oryginały są zachowane.
+
+Podejrzyj rozpakowuje zawartość do czytelnego fragmentu. Pobierz GZIP pobiera zapisane bajty z rozszerzeniem .gz. Pobierz JSON lub JSONL daje pełną rozpakowaną treść. Prywatne klucze i hasła nadal nie są udostępniane przez tę przeglądarkę.
+
+W próbie na plikach odtworzonych z kopii 0.15.0 uzyskano około 65% mniej miejsca: 110,55 → 38,45 MiB dla 120 plików. Wszystkie rozpakowane pliki porównano bajt po bajcie. Nie jest to pomiar aktualnego /data użytkownika, a wynik zależy od liczby próbek, archiwów i wcześniej stosowanej kompresji. Kompresja plików roboczych nie musi wyraźnie zmniejszyć już dobrze skompresowanej kopii GZIP — zawartość logiczna pozostaje pełna.
+
+### 41.4. Kopia JSON i GZIP bez jednego olbrzymiego tekstu
+
+Oba warianty Eksportuj kopię danych są strumieniowe także wewnątrz zagnieżdżonych danych. Wieloletnie dzienniki pogody i Auto są odczytywane po pliku dobowym, zamiast wczytywania wszystkich rekordów naraz do jednej tablicy. Dostarczanie kopii nie trzyma blokady zapisów przez cały czas pobierania. Błąd archiwum podczas przesyłania przerywa kopię, zamiast zwracać poprawny z pozoru JSON z pominiętą historią.
+
+Zachowujemy dotychczasową strukturę kopii version 2, tablice rekordów, kolejność i precyzję liczb. Przetestowano zagnieżdżony eksport 562 MiB — powyżej limitu pojedynczego ciągu Node — z zgodnym skrótem całej treści. Nie jest potrzebna nowa baza ani dodatkowa biblioteka. Duży plik dobowy i pojedynczy stan nadal wymagają pamięci do odczytu; nie oznacza to nieograniczonej pamięci dla dowolnej wielkości danych.
+
+### 41.5. Widoczność zapasu PV i aktualizacja zasobu karty
+
+Nowa integracja ładuje kartę przez /pv_lab_frontend/0.15.2/pv-lab-plan-card.js?v=0.15.2. Wersjonowana jest też ścieżka jej importowanych plików. Starszy adres /pv_lab_frontend pozostaje dostępny. W szczegółach ? pokazujemy Wersja karty: 0.15.2.
+
+Jeśli pod paskiem widać procenty, lecz nie ma etykiety Zapas PV, sprawdź show_pv_surplus: true i upewnij się, że zaktualizowana jest integracja HACS, a nie tylko aplikacja. Zrestartuj HA i odśwież cały dashboard bez pamięci podręcznej; na telefonie zamknij i ponownie otwórz widok. Nie trzeba zmieniać typu karty.
+
+Ręcznie dodany stary zasób /local/... lub plik z innego repozytorium może nadal rejestrować starszy custom element przed nową kartą. Nie przeładowujemy automatycznie całego dashboardu ani nie zmieniamy cudzych zasobów. Po sprawdzeniu ręcznego zasobu użytkownik może usunąć jego duplikat; integracja sama rejestruje własną kartę. W razie używania ręcznego URL aktualny adres jest podany powyżej. Zero zapasu także ma etykietę: Zapas PV 0 kWh; brak liczby ma kreskę. Duży udział zakupu może współwystępować z zerowym zapasem i nie powinien ukrywać etykiety.
+
+### 41.6. Zachowanie danych i zgodność
+
+Migracja nie zmienia ustawień, nie zatwierdza planów, nie wysyła poleceń do urządzeń i nie zmienia wyników prognoz. Dotychczasowa retencja nadal działa według ustawień użytkownika; nie skracamy jej w celu oszczędności miejsca. Chronologiczne wersje prognoz, pomiary, komentarze cykli i rozliczenia planów pozostają dostępne. Wymaga aktualizacji aplikacji i integracji do 0.15.2.
+
+Starsze aplikacje nie umieją czytać nowych skompresowanych plików stanu i próbek. Powrót do starszej wersji wymaga wcześniejszego rozpakowania tych plików albo przywrócenia kopii HA sprzed aktualizacji. Nie wystarczy sam plik kopii analitycznej JSON, jeśli starsza aplikacja nie ma funkcji jego importu. Nowa wersja nadal czyta wcześniejsze zwykłe pliki, więc nie wymaga ich ręcznej konwersji.
+
+Z wcześniejszego przeglądu pozostają: spójność kwalifikacji do uczenia i zestawów rankingów oraz prostszy ekran podsumowania dni. Trzy uzgodnione etapy zostały wcześniej wdrożone; ta aktualizacja kończy osobną pracę nad rozmiarem zapisów i dużym eksportem.

@@ -40,6 +40,9 @@ def validate_versions(root):
     notes = [(root / path).read_text(encoding='utf-8') for path in ('CHANGELOG.md', 'pv_lab/CHANGELOG.md', 'custom_components/pv_lab/CHANGELOG.md')]
     if len(set(notes)) != 1 or not notes[0].startswith('# ' + version + '\n'):
         raise ValueError('Release notes must match across app, integration and repository, and include the current version')
+    card = (root / 'custom_components/pv_lab/www/pv-lab-plan-card.js').read_text(encoding='utf-8')
+    if not re.search(r"CARD_VERSION\s*=\s*['\"]" + re.escape(version) + r"['\"]", card):
+        raise ValueError('Card and integration versions must match before release')
     if manifest.get('integration_type') != 'service':
         raise ValueError('Energy forecast integration must be a service')
     for path in ('hacs.json', 'repository.yaml', 'pv_lab/src/appliances.mjs', 'custom_components/pv_lab/select.py'):

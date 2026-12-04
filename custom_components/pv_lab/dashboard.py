@@ -24,8 +24,8 @@ async def async_setup_dashboard(hass):
 async def _setup_dashboard_once(hass):
     if hass.data.get("pv_lab_dashboard_loaded"):
         return
-    await hass.http.async_register_static_paths([StaticPathConfig("/pv_lab_frontend", str(Path(__file__).parent / "www"), False)])
-    add_extra_js_url(hass, f"/pv_lab_frontend/pv-lab-plan-card.js?v={VERSION}")
+    await hass.http.async_register_static_paths([StaticPathConfig(f"/pv_lab_frontend/{VERSION}", str(Path(__file__).parent / "www"), False), StaticPathConfig("/pv_lab_frontend", str(Path(__file__).parent / "www"), False)])
+    add_extra_js_url(hass, f"/pv_lab_frontend/{VERSION}/pv-lab-plan-card.js?v={VERSION}")
     websocket_api.async_register_command(hass, ws_entries)
     websocket_api.async_register_command(hass, ws_schedule)
     hass.data["pv_lab_dashboard_loaded"] = True
