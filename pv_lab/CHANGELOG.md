@@ -1,3 +1,11 @@
+# 0.15.4
+
+- Czytelne podsumowanie dni w Przeglądzie i Prognozach: PV, dom z zatwierdzonymi cyklami, nadwyżka oraz zakres źródeł. Dziś wartości dotyczą okresu od teraz; produkcja już zmierzona i przewidywana suma dnia są opisane osobno. Trzy karty na początku, pozostałe dni po rozwinięciu.
+- Minione dni porównują oryginalną prognozę z pomiarem na tych samych zakończonych godzinach. Można wybrać wersję z poprzedniego wieczoru albo aktualizowaną przed każdą godziną. Brak lub niepełny pomiar pozostaje jawny.
+- Z istniejącego zapytania o statystyki zachowujemy dodatkowo godzinową energię całego domu, PV, importu i eksportu. Nie przedstawiamy oczyszczonej bazy jako całego domu; brak pełnej doby nie staje się zerem. Nowe kolumny nie zmieniają historycznych oczyszczonych rekordów, modelu ani ustawień.
+- Dom w podglądzie obejmuje również noc; korzysta z tego samego modelu co dotychczas. Astronomiczna noc może mieć jawne zero PV, lecz dzienne luki pozostają lukami. Nadwyżka jest sumą dodatnich bilansów godzinowych, nie różnicą całodziennych sum ani gwarancją mocy chwilowej.
+- Zakres dzienny pokazuje rozbieżność kompletnych krzywych dostawców po wspólnych korektach PV Lab. Nie sumujemy godzinowych P10/P90 w dobową gwarancję. Historia, ustawienia, wyuczone korekty, retencja i działanie Auto pozostają zachowane.
+
 # 0.15.3
 
 - Spójne pomiary do uczenia: główna kalibracja i laboratorium stosują wspólną ocenę jakości mocy. Prawidłowa energia może służyć raportom mimo braku danych do uczenia. Śnieg, ograniczenie produkcji, przestój, clipping, niepotwierdzony import i niepełny pomiar mają jawne powody pominięcia. Samo wysokie napięcie przy normalnej pracy pozostaje ostrzeżeniem.

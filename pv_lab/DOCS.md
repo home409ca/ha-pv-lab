@@ -1,8 +1,8 @@
 # PV Lab — pełna instrukcja użytkownika
 
-<!-- pv-lab-manual-version: 0.15.3 -->
+<!-- pv-lab-manual-version: 0.15.4 -->
 
-**Wersja aplikacji i instrukcji: 0.15.3.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
+**Wersja aplikacji i instrukcji: 0.15.4.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
 
 ## 1. Cel i zasada działania
 
@@ -57,6 +57,8 @@ Prognoza jest kwadransowa. Godziny wyświetla się w ustawionej strefie, domyśl
 <!-- tab:overview -->
 ## 3. Przegląd
 
+Na początku jest Energia dzień po dniu: domyślnie trzy karty, pozostałe do siedmiu po rozwinięciu. Dziś pokazuje okres od teraz, kolejne dni pełne doby. Osobna zakładka Minione dni zestawia zapisaną prognozę z pomiarem. Pełne zasady zakresów, niepewności i pokrycia: rozdział 43. Dotychczasowe powtarzające się kafelki prognozy całego dnia, pozostałej energii i jutra zastąpiono tym wspólnym podsumowaniem. Produkcja teraz pozostaje w krótkim wierszu w W.
+
 **Kondycja instalacji:** zwięzłe podsumowanie pod kafelkami energii, z liczbą obszarów do sprawdzenia i braków danych. Rozwiń Sprawdź obszary instalacji, żeby zobaczyć falownik, sieć, panele, porównanie PV1/PV2, połączenie i źródła prognoz. Szczegóły, dane i zalecenia opisuje rozdział 39.
 
 **Mapa dostępnej energii:** godziny najbliższych siedmiu dni, z produkcją PV, zużyciem domu i energią po odjęciu domu oraz zatwierdzonych cykli. Kliknij komórkę, aby zobaczyć składniki i zakres niepewności. Mapa jest także w Prognozie. Szczegóły i ograniczenia: rozdział 36.
@@ -81,6 +83,8 @@ Nadwyżka godzinowa = max(suma PV w godzinie − suma bazy domu w godzinie, 0). 
 
 <!-- tab:forecast -->
 ## 4. Prognozy i korekty
+
+Energia dzień po dniu oraz mapa dostępnej energii używają tych samych godzin i modelu domu. Przycisk Godzina po godzinie na karcie dnia wybiera dzień dla dotychczasowego wykresu i tabeli. Dawna tabela Prognoza i ostatnia zmiana na kolejne dni jest w szczegółach, aby nie powielać głównego podsumowania.
 
 Lista dni na głównym wykresie obejmuje również minione dni dostępne w raportach godzinowych. Dla minionego dnia wykres przechodzi na kWh i pokazuje oryginalne zapisane wartości: plan z poprzedniego wieczoru albo ostatnią prognozę przed każdą godziną. Drugi wariant łączy różne wydania — nie jest jednym planem znanym na początku dnia. Dostawców, PV Lab, wariant przed historią i rzeczywistą produkcję można ukrywać osobno. Dymek zawiera godzinę zapisu. Brak zapisu nie jest rekonstruowany dzisiejszym modelem. Szczegóły godzinowe są dostępne przez 7 dni; starsze podsumowania są w raportach. Wykres historii zmian pokazuje kolejne całodzienne wyniki wybranego dnia.
 
@@ -1794,3 +1798,48 @@ Prognoza na jutro i prognoza bieżąca nadal mają osobne rankingi. Kara za zawy
 W szczegółowym porównaniu wybranego zakresu błąd sumy dobowej liczymy z faktycznie wybranych, unikalnych godzin. Zaznaczenie fragmentu dnia nie odziedziczy pełnej doby z zapamiętanego podsumowania. Podwójne dostarczenie tego samego rekordu nie zwiększa liczby godzin. Równy najniższy błąd ważony oznaczamy ✓ u wszystkich remisujących dostawców, a nie tylko u pierwszego wiersza. Dwie jesienne godziny o tej samej lokalnej etykiecie mają różne znaczniki UTC i nadal są oceniane osobno.
 
 Nie modyfikujemy dawnych prognoz ani ustawień retencji, taryf, planów i profili urządzeń. Dawne model.scores, commonScores i archiwalne podsumowania pozostają zachowane; nowa kwalifikacja obowiązuje kolejne sprawdzane przedziały. Do ukończenia pozostaje czytelniejsze podsumowanie dni: produkcja, zużycie domu, dostępna nadwyżka, niepewność i wynik rzeczywisty w jednym widoku.
+
+
+## 43. Energia dzień po dniu (0.15.4)
+
+### 43.1. Ten sam okres dla PV, domu i nadwyżki
+
+W Przeglądzie i Prognozach na początku jest podsumowanie dni. Dziś i kolejne dni pokazuje na początku trzy karty; Pozostałe dni rozwija dalsze prognozy, łącznie do siedmiu dat. Układ dopasowuje się do szerokości ekranu, na telefonie karty są jedna pod drugą. Wybór widoku jest lokalny dla otwartej strony, nie zmienia ustawień obliczeń.
+
+Dziś: trzy główne wartości dotyczą od teraz do końca lokalnej doby. Produkcja PV to pozostała energia, Dom i zatwierdzone cykle to prognozowana baza, wykryte trwające cykle oraz przyszłe zatwierdzone rezerwacje. Do wykorzystania po domu to suma dodatnich bilansów godzinowych. W bieżącej godzinie bierzemy tylko pozostałe części kwadransów. Nie doliczamy już wyprodukowanej energii ani wcześniejszego eksportu jako nowej przyszłej nadwyżki. Osobny wiersz Cały dzień PV dodaje poprawny dzisiejszy pomiar do pozostałej prognozy; obok widoczna jest produkcja dotychczasowa i czas odczytu, jeśli go znamy. Brak dzisiejszego pomiaru oznacza brak pełnej prognozowanej sumy, a nie dodanie zera.
+
+Kolejne dni: wartości dotyczą całych lokalnych dób. Podgląd domu obejmuje także godziny nocne, używając dotychczasowego modelu historii lub rezerwy. Nie uczy ani nie wybiera nowego modelu. Baza zawiera dotychczasowe wykluczenia wskazanych urządzeń; osobno dodajemy tylko wykryte trwające cykle i zatwierdzone przyszłe cykle z zachowanymi profilami. Samo przeglądanie propozycji niczego nie rezerwuje. Ręczne urządzenia, których jeszcze nie uruchomiono ani nie zaplanowano, nie są automatycznie dopisane do całego przyszłego zużycia.
+
+Nadwyżka = suma max(PV w godzinie − dom w godzinie − zatwierdzone rezerwacje, 0). Nie jest to max(PV całego dnia − zużycie całego dnia, 0). Nocny niedobór nie zabiera słonecznej nadwyżki południowej. To energia dla analizy godzinowej, a nie bezpośrednia prognoza eksportu, pokrycie chwilowej mocy grzałki ani harmonogram dla innego trybu bilansowania. Urządzenie zaplanuj w Planowaniu zużycia.
+
+### 43.2. Niepewność bez fałszywej gwarancji
+
+Zakres źródeł PV jest rozbieżnością pełnych krzywych co najmniej dwóch dostawców po kalibracji, limicie i wspólnych korektach PV Lab, obejmującą również końcowy wynik PV Lab. Liczymy sumę każdego źródła dla tego samego okresu karty, potem minimum i maksimum tych sum. Nie składamy minimum jednej godziny od jednego dostawcy z minimum następnej od innego. Dziś zakres dotyczy pozostałej energii, kolejne dni pełnych dób.
+
+To nie jest dobowy P10–P90, procent ufności ani gwarancja produkcji. Zgodne źródła mogą wspólnie się mylić. Nie sumujemy godzinowych przedziałów historycznych jako dobowego przedziału 80%. Jeśli zakresy historyczne są dostępne tylko dla poszczególnych godzin, karta odsyła do mapy. Przy jednym źródle lub niepełnych krzywych zakres jest niedostępny. Prognoza domu również może się mylić.
+
+Karta ostrzega o starej prognozie i wskazuje pokrycie godzin. Braki danych PV, domu lub zamrożonego profilu rezerwacji nie stają się wolną energią. Znana astronomiczna noc może mieć zero PV; luki w godzinach dziennych pozostają nieznane. Dom jest liczony całą dobę, również po zakończeniu krzywej dziennej PV.
+
+### 43.3. Porównanie z rzeczywistą produkcją
+
+Na dzisiejszej karcie porównujemy wyłącznie zakończone wspólne godziny z wcześniej zapisaną prognozą z poprzedniego wieczoru. Nie porównujemy dzisiejszego licznika do 12:15 z pełną prognozą do północy ani z prognozą tylko do 12:00. Pomiar dotychczasowy licznika i rozliczone pełne godziny to osobne, podpisane wartości.
+
+Minione dni pokazuje do siedmiu dostępnych ostatnich dat. Można wybrać Z poprzedniego wieczoru lub Przed każdą godziną. Drugi tryb jest sumą aktualizowanych wersji znanych przed poszczególnymi godzinami; nie jest jednym planem znanym od rana. Zapowiedziano i Zmierzono obejmują identyczne godziny, z liczbą godzin i opisem pełnego albo częściowego porównania. Więcej/mniej o oznacza pomiar minus prognoza. Nie pokazujemy procentowej różnicy przy zerowej energii, nie przeliczamy starego dnia nowym modelem.
+
+Przycisk Godzina po godzinie lub Prognoza i pomiar godzinowy otwiera istniejący widok Prognozy z wybraną datą. Nie zapisuje planu, nie steruje urządzeniem i nie zmienia ustawień. Szczegóły raportów pozostają w Prognoza a produkcja; starsze podsumowania miesięczne i roczne pozostają w swoich widokach.
+
+### 43.4. Rzeczywisty cały dom i pokrycie pomiarów
+
+Oczyszczona baza bez pralki/zmywarki nie jest całym domem. Z tego samego zapytania o statystyki energii, które już zasila bazę i rozliczenia, zachowujemy dodatkowo [początek godziny, zużycie całego domu, PV, import, eksport] w kWh. Cały dom = przyrost PV + przyrost importu − przyrost eksportu, wyłącznie przy potwierdzonych, osobnych i niebilansowanych godzinowo licznikach. Wykonane urządzenia już są w tym pomiarze — nie odejmujemy ich ponownie.
+
+Nowe wholeHourRows w optimizer-load.json to trwały, addytywny zapis jednej pozycji na godzinę. Nowy odczyt tej samej godziny aktualizuje pozycję, nie powiela jej. Istniejące oczyszczone rows, hourRows, ustawienia i historia pozostają zachowane. Nie dodajemy zapytań do HA: wykorzystujemy wynik dotychczasowego odświeżania ostatnich 48 godzin co 30 minut oraz istniejącego importu statystyk bazy. Nie przechowujemy ponownie surowej historii minutowej.
+
+Pomiar całego dnia domu wymaga kompletu godzin danej lokalnej doby: 24 zwykle, 23 albo 25 przy zmianie czasu. Brak kompletu daje kreskę i liczbę dostępnych godzin. W starej historii pełna produkcja PV może pochodzić z raportu kompletnych godzin produkcyjnych; dom i nadwyżka pozostają nieznane, jeśli zapisano tylko oczyszczoną bazę. Nie rekonstruujemy ich z prognozy. Dane pojawią się po poprawnym dotychczasowym automatycznym odczycie, o ile liczniki i konfiguracja pozwalają na rekonstrukcję. Dłuższy zakres można uzupełnić istniejącym importem statystyk bazy.
+
+Historyczna nadwyżka godzinowa to suma dodatnich różnic zmierzonego PV i domu. Nie jest bezpośrednim pomiarem energii oddanej do sieci: fizyczny import i eksport są pokazane oddzielnie w szczegółach. Brak wyniku nie jest zerowym zużyciem ani zerowym eksportem.
+
+### 43.5. Zachowanie danych i zakres zmiany
+
+Podsumowanie jest widokiem istniejących danych, bez nowego algorytmu prognozowania PV i bez zmiany kolejności planów, Auto, taryf lub cen. Nowy podgląd domu korzysta z tego samego modelu, tylko dla pełnego okresu mapy. Dotychczasowe wyuczone korekty i historia ocen pozostają zachowane. Nie zmieniamy konfiguracji, profili urządzeń, retencji ani wcześniejszych publikacji. Katalog danych zachowuje bezstratną kompresję z poprzednich wersji.
+
+Ukończono kolejność prac: rozliczanie wykonanych planów, odchudzenie zapisów, kwalifikacja uczenia i wspólne porównania oraz czytelne podsumowanie dni. Następna ocena skuteczności wymaga kolejnych rzeczywistych dni; szersze propozycje wizualne ze Słonecznika nie są tu automatycznie dodawane.

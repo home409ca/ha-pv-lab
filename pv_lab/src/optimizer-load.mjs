@@ -51,10 +51,17 @@ export async function importLoadStatistics(ha,s,c,start,end){
  if(s.load.excludeEntities.length&&appliances.some(id=>!id))throw new Error('Do rekonstrukcji wieloletniej wskaż w Ustawieniach liczniki energii wszystkich odejmowanych urządzeń.');
  if(!appliances.length&&!s.load.alreadyExcludesDevices)throw new Error('Statystyki całego domu obejmują urządzenia. Wskaż ich liczniki energii; nie oznaczaj zwykłego pomiaru domu jako oczyszczonego.');
  if(s.load.alreadyExcludesDevices)throw new Error('Produkcja + import − eksport zawsze obejmuje cały dom. Dla tej metody wskaż urządzenia do odjęcia i odznacz potwierdzenie gotowej bazy.');
- const all=[...new Set([...ids,...appliances])],data=await ha.statistics(all,start,end),map=new Map(all.map(id=>[id,new Map((data[id]||[]).map(r=>[typeof r.start==='number'?(r.start>1e12?r.start:r.start*1000):Date.parse(r.start),r.change]))])),rows=[],missing=all.filter(id=>!map.get(id).size);let inconsistent=0,wholeHours=0;
- for(let at=start;at+3600000<=end;at+=3600000){const v=all.map(id=>map.get(id).get(at));if(v.slice(0,3).some(x=>typeof x!=='number'||!Number.isFinite(x)||x<0))continue;const house=map.get(total).get(at)+map.get(c.grid.importEnergy).get(at)-map.get(c.grid.exportEnergy).get(at);if(house<0){inconsistent++;continue;}wholeHours++;if(v.some(x=>typeof x!=='number'||!Number.isFinite(x)||x<0))continue;const base=house-appliances.reduce((n,id)=>n+map.get(id).get(at),0);if(base< -Math.max(.005,house*.05)){inconsistent++;continue;}rows.push([at,Math.max(0,base)]);}
- return {rows,missing,inconsistent,wholeHours};
+ const all=[...new Set([...ids,...appliances])],data=await ha.statistics(all,start,end),map=new Map(all.map(id=>[id,new Map((data[id]||[]).map(r=>[typeof r.start==='number'?(r.start>1e12?r.start:r.start*1000):Date.parse(r.start),r.change]))])),rows=[],missing=all.filter(id=>!map.get(id).size);let inconsistent=0,wholeHours=0;const wholeRows=[];
+ for(let at=start;at+3600000<=end;at+=3600000){const v=all.map(id=>map.get(id).get(at));if(v.slice(0,3).some(x=>typeof x!=='number'||!Number.isFinite(x)||x<0))continue;const house=map.get(total).get(at)+map.get(c.grid.importEnergy).get(at)-map.get(c.grid.exportEnergy).get(at);if(house<0){inconsistent++;continue;}wholeHours++;wholeRows.push([at,house,map.get(total).get(at),map.get(c.grid.importEnergy).get(at),map.get(c.grid.exportEnergy).get(at)]);if(v.some(x=>typeof x!=='number'||!Number.isFinite(x)||x<0))continue;const base=house-appliances.reduce((n,id)=>n+map.get(id).get(at),0);if(base< -Math.max(.005,house*.05)){inconsistent++;continue;}rows.push([at,Math.max(0,base)]);}
+ return {rows,missing,inconsistent,wholeHours,wholeRows};
 }
 
 export function signedPowerHistory(rows){let unit=null;return rows.map(r=>{unit=r.attributes?.unit_of_measurement||unit;const n=r.state!==null&&String(r.state).trim()!==''?Number(r.state):NaN,w=n*(unit==='kW'?1000:1);return {at:Date.parse(r.last_updated||r.last_changed),value:Number.isFinite(n)&&Math.abs(w)<=100000&&['W','kW'].includes(unit)?w:null};}).filter(r=>Number.isFinite(r.at)).sort((a,b)=>a.at-b.at);}
 export function reconstructHouseHistory(series,houseId,pvId,netId,positiveExport=false){const ids=[houseId,pvId,netId],rows=ids.map(id=>series[id]||[]),p=[-1,-1,-1],times=[...new Set(rows.flatMap(r=>r.map(x=>x.at)))].sort((a,b)=>a-b);return times.map(at=>{const v=rows.map((r,i)=>{while(p[i]+1<r.length&&r[p[i]+1].at<=at)p[i]++;return r[p[i]]?.value??null;});let value=v[0];if(value===null&&v[1]!==null&&v[2]!==null){const w=v[1]+v[2]*(positiveExport?-1:1);value=w>=0&&w<=100000?w:null;}return {at,value};});}
+
+// Additive archive from the same statistics request: [hour, whole house, PV, import, export] in kWh.
+export function mergeWholeLoadHours(state,rows){
+ const merged=new Map((state.wholeHourRows||[]).map(row=>[row[0],row]));
+ for(const row of rows||[])if(Array.isArray(row)&&row.length===5&&row.every(Number.isFinite)&&row.slice(1).every(v=>v>=0))merged.set(row[0],[...row]);
+ state.wholeHourRows=[...merged.values()].sort((a,b)=>a[0]-b[0]);
+}
