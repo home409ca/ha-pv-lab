@@ -1,6 +1,6 @@
 import {isProductionHour,rowProductionHour} from '../public/production-hours.js';
 import {SLOT,DAY,localParts,sunPosition} from './time.mjs';
-import {actualInterval} from './engine.mjs';
+import {qualifyHour} from './measurement-quality.mjs';
 import {dayBounds} from '../public/presentation.js';
 const HOUR=3600000,freezeCache=new Map();
 const dateShift=(day,n)=>new Date(Date.parse(day+'T12:00:00Z')+n*DAY).toISOString().slice(0,10);
@@ -30,9 +30,8 @@ export function captureReportForecasts(state,pub,c){
   }
 }
 function actualHour(samples,start,c,statistics,sources={}){
-  const periods=Array.from({length:4},(_,i)=>actualInterval(samples,start+i*SLOT,c)),reasons=[...new Set(periods.flatMap(p=>[...p.reasons,...(p.warnings||[])]))];
-  const stat=statistics?.[start];if(Number.isFinite(stat)&&stat>=0&&stat<=c.inverter.limitW/1000*1.25)return {actualKWh:stat,actualSource:sources[start]||'statystyki HA',quality:reasons};
-  return {actualKWh:periods.every(p=>p.coverage>=.95)?periods.reduce((s,p)=>s+p.wh,0)/1000:null,actualSource:'całkowanie pomiarów AC',quality:reasons};
+ const q=qualifyHour(samples,start,c,statistics?.[start],sources[start]||'statystyki HA');
+ return {actualKWh:q.actualKWh,actualSource:q.actualSource,quality:[...new Set([...q.trainingReasons,...q.warnings])],qualification:q};
 }
 const blank=()=>({n:0,actualKWh:0,forecastKWh:0,absErrorKWh:0,squaredError:0,biasKWh:0,dailyAbsErrorKWh:0,dailyN:0});
 function metric(actual,predicted){return {n:1,actualKWh:actual,forecastKWh:predicted,absErrorKWh:Math.abs(actual-predicted),squaredError:(actual-predicted)**2,biasKWh:predicted-actual,dailyAbsErrorKWh:0,dailyN:0};}

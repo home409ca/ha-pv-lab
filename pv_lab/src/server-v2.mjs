@@ -115,7 +115,7 @@ function planningDefaults(now=Date.now()){
  const fresh=now-optimizerStatesAt<config.quality.staleSeconds*1000,activity=applianceLive.snapshot(config,unifiedSettings,applianceProfiles,now),key=JSON.stringify([unifiedSettings,optimizerSettings,optimizerLoad.at,applianceProfiles,config,activity.key,cachedForecast.calculatedAt,fresh?optimizerStatesAt:0,Math.floor(now/60000)]);
  if(!defaultCache||defaultKey!==key){defaultCache=defaultPlanningSelection(cachedForecast,samples,config,unifiedSettings,optimizerSettings,optimizerLoad,fresh?optimizerLive:null,fresh?optimizerStates:new Map(),model,applianceProfiles,now,activity);defaultKey=key;}return defaultCache;
 }
-function planningMeasurementEntities(){return [config.entities.power,optimizerSettings.load.powerEntity,...optimizerSettings.load.excludeEntities,...Object.values(optimizerSettings.measurements||{}).filter(x=>typeof x==='string'&&x),...config.appliances.map(a=>a.switchEntity)];}
+function planningMeasurementEntities(){return [config.entities.power,...config.entities.voltages,config.entities.inputPower,config.entities.totalEnergy,config.entities.dailyEnergy,...config.strings.flatMap(s=>[s.voltage,s.current]),optimizerSettings.load.powerEntity,...optimizerSettings.load.excludeEntities,...Object.values(optimizerSettings.measurements||{}).filter(x=>typeof x==='string'&&x),...config.appliances.map(a=>a.switchEntity)];}
 function executionPending(){const e=dashboardState.execution;return !!e&&!e.finishedAt&&!dashboardState.cancelledAt&&e.cycles.some(c=>['pending','dispatching'].includes(c.status)||['sent','uncertain'].includes(c.status)&&!['completed','not_started'].includes(c.observedStatus));}
 async function refreshExecutionStates(){await captureOptimizerLoad(await ha.states(config,planningMeasurementEntities()),Date.now(),false);}
 function knownOffSwitches(){return new Set(config.appliances.filter(a=>optimizerStates.get(a.switchEntity)?.state==='off').map(a=>a.id));}
@@ -195,13 +195,13 @@ async function poll(force=false){if(busy)return;busy=true;
     const candidate=snowCandidate(sample,cachedForecast.fullRows,config,snowState);samples.push(sample);await updateSnow(detectSnow(snowState,samples,cachedForecast.fullRows,config,now));
     sample.productionBlocked=productionAvailability.factor<1&&productionAvailability.from<=now&&productionAvailability.until>now||snowState.active||candidate;sample.snowSuspected=snowState.active;await store.journal('sample',withoutExpiredVoltage(sample,config));lastPoll=now;lastError=null;
     let refreshed=false;if(force||now-lastForecast>=config.forecastRefreshMinutes*60000){const read=await ha.forecasts(config,states);diagnostics=read.diagnostics;for(const r of read.results){const snap={at:now,...r};await store.journal('forecast',snap);snapshots.push(snap);}lastForecast=now;refreshed=true;}
-    const watermark=model.watermark;train(model,samples.filter(s=>!s.productionBlocked),snapshots,config,now);validatePublished(model,samples.filter(s=>!s.productionBlocked),published,config,now);
+    const watermark=model.watermark;train(model,samples,snapshots,config,now);validatePublished(model,samples,published,config,now);
     await recordLiveGrid(now);
     await calculate(now,refreshed,[...(refreshed?['odczyt prognoz dostawców']:[]),...(model.watermark!==watermark?['kalibracja po zakończonym przedziale']:[]),'bieżąca produkcja i upływ czasu']);
     await reportRefresh.refresh(force);
     await refreshMeasuredLoad(now);
     updateReports(reports,samples,config,now,...reportInputs(now));await store.atomic('reports.json',reports);
-    try{await forecastLab.observe({states,forecast:cachedForecast,samples,config,loadSettings:optimizerSettings,houseForecast:optimizerResult?.houseForecast,statistics:reportInputs(now)[0],baseStatistics:measuredLoadHours(),snow:snowState,appVersion:APP_VERSION,modelWeather:modelWeather.curves(config,now),now});}catch(e){log('Laboratorium prognozy: '+e.message);}
+    try{await forecastLab.observe({states,forecast:cachedForecast,samples,config,loadSettings:optimizerSettings,houseForecast:optimizerResult?.houseForecast,statistics:reportInputs(now)[0],baseStatistics:measuredLoadHours(),snow:snowState,appVersion:APP_VERSION,modelWeather:modelWeather.curves(config,now),snapshots,now});}catch(e){log('Laboratorium prognozy: '+e.message);}
     try{await weatherLab.observe(states,config,now);}catch(e){log('Pomiary pogody: '+e.message);}
     void weatherLab.refresh(ha,states,config,now).then(()=>weatherVerification.refresh(ha,weatherLab.state.settings,config,now,false,weatherVerification.status.at?2:7)).catch(e=>log('Pogoda: '+e.message));
     void modelWeather.refresh(config,now).catch(e=>log('Modele pogody: '+e.message));

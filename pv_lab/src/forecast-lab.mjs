@@ -6,7 +6,7 @@ import {coverage} from './forecast.mjs';
 import {createHash} from 'node:crypto';
 import {experimentDefaults,validateExperiment,readExperimentalML,readWeatherObservation,parseWeatherForecast} from './experimental-ml.mjs';
 import {H,DAY,weatherFactor,empiricalBand,integral,loadTemperatureModel,predictLoad,summarizeExperiment,roofDiagnostics} from './lab-models.mjs';
-import {actualInterval} from './engine.mjs';
+import {qualifyHour} from './measurement-quality.mjs';
 import {localParts,sunPosition} from './time.mjs';
 import {clearSkyHour,solarHour} from './clear-sky.mjs';
 const Q=900000;
@@ -34,7 +34,27 @@ export class ForecastLab{
   if(this.writable===false)return;
   const entity=this.state.settings.weatherEntity||snow?.weatherEntity;if(!this.state.settings.enabled||!entity||this.inflight||now-this.lastAttempt<30*60000)return;
   this.lastAttempt=now;this.inflight=true;try{const response=await ha.request('/services/weather/get_forecasts?return_response',{entity_id:entity,type:'hourly'}),rows=parseWeatherForecast(response,entity,states.get(entity)?.attributes?.temperature_unit,now);this.state.weather={entity,at:now,rows,error:rows.length?null:'Brak godzinowej prognozy pogody w odpowiedzi HA.'};}catch(e){this.state.weather={...this.state.weather,error:'Nie udało się odczytać godzinowej pogody. Podstawowy PV Lab działa niezależnie.'};}finally{this.inflight=false;await this.save();}}
- async observe({states,forecast,samples,config,loadSettings,houseForecast,statistics={},baseStatistics={},snow,appVersion=null,modelWeather={},now=Date.now(),force=false}){
+ // Recover comparison metadata only from original source snapshots known before issuance.
+ // The context includes provider configuration and inverter limit; never cross configurations.
+ async recoverProviderCaptures(snapshots,c,context,now){
+  if(this.writable===false||!snapshots.length||this.recoveryAttempt&&now-this.recoveryAttempt<30*60000)return 0;this.recoveryAttempt=now;
+  const ids=c.providers.filter(p=>p.enabled).map(p=>p.id),byProvider=new Map(ids.map(id=>[id,snapshots.filter(s=>s.provider===id&&Number.isFinite(s.at)&&s.at>=(c.calibrationFrom||0)).sort((a,b)=>a.at-b.at)])),changed=new Set();let count=0;
+  for(const record of this.records){
+   if(record.context!==context||record.providerPredictions||!Number.isFinite(record.issuedAt)||record.issuedAt>=record.start||!ids.length)continue;
+   const values={},issued={};
+   for(const id of ids){
+    const sources=byProvider.get(id);let lo=0,hi=sources.length;while(lo<hi){const mid=(lo+hi)>>>1;if(sources[mid].at<=record.issuedAt)lo=mid+1;else hi=mid;}
+    const source=sources[lo-1];if(!source||record.issuedAt-source.at>6*H)continue;
+    const rows=source.rows.filter(r=>r.start>=record.start&&r.start<record.start+H);if(rows.length!==4||new Set(rows.map(r=>r.start)).size!==4||rows.some(r=>r.start%Q||!Number.isFinite(r.wh)||r.wh<0))continue;
+    values[id]=rows.reduce((n,r)=>n+Math.min(r.wh,c.inverter.limitW/4),0)/1000;issued[id]=source.at;
+   }
+   if(ids.some(id=>!Number.isFinite(values[id])))continue;
+   Object.assign(record,{providers:ids,providerPredictions:values,providerIssued:issued,providerCaptureRecoveredAt:now,providerCaptureOrigin:'oryginalne archiwum prognoz dostawców'});changed.add(record.date);count++;
+  }
+  for(const date of changed)await this.store.atomic('lab-day-'+date+'.json',this.files.get(date));
+  this.state.providerCaptureRecovery={at:now,records:count};return count;
+ }
+ async observe({states,forecast,samples,config,loadSettings,houseForecast,statistics={},baseStatistics={},snow,appVersion=null,modelWeather={},snapshots=[],now=Date.now(),force=false}){
   if(this.writable===false)return;
   this.state.source=readExperimentalML(states,this.state.settings,now);
   const entity=this.state.settings.weatherEntity||snow?.weatherEntity||'',observation=readWeatherObservation(states,entity,now);this.state.observation=observation;
@@ -42,6 +62,7 @@ export class ForecastLab{
   if(!force&&this.state.lastCapture!==null&&Math.floor(this.state.lastCapture/Q)===Math.floor(now/Q))return;
   const context=hash([1,config.calibrationFrom,config.entities,config.location,config.strings,config.providers,config.historyProfile,config.quality,config.tomorrowForecast,loadDefinition(loadSettings),entity,this.state.settings.curveEntity,this.state.settings.statusEntity]);this.state.context=context;
   await this.settle(samples,config,loadSettings,statistics,now,baseStatistics);
+  await this.recoverProviderCaptures(snapshots,config,context,now);
   const ml=this.state.source.rows,base=forecast.fullRows||[],weather=this.state.weather.entity===entity&&now-this.state.weather.at<=H?this.state.weather.rows:[],load=loadTemperatureModel(this.records,context,now),history=this.records;
   const recent=history.filter(r=>r.mode==='rolling'&&r.context===context&&r.trainEligible&&r.settledAt<=now&&r.start+H<=now&&now-r.start<4*H),actual=recent.reduce((n,r)=>n+r.actual,0),expected=recent.reduce((n,r)=>n+r.baseline,0),recentFactor=recent.length>=2&&expected>=.2?Math.max(.5,Math.min(1.5,actual/expected)):null;
   const starts=[...new Set(base.map(r=>Math.floor(r.start/H)*H))].filter(t=>t>=now&&t<=now+72*H).sort((a,b)=>a-b),minute=Number(localParts(now,config.timezone).hour)*60+Number(localParts(now,config.timezone).minute),freeze=(config.reports?.freezeTime||'20:00').split(':').map(Number),freezeM=freeze[0]*60+freeze[1];
@@ -53,20 +74,20 @@ export class ForecastLab{
     const f=weatherFactor(history,weatherRow,start,now,config.timezone,context,mode);if(f&&f.n>=20&&f.days>=7)predictions.weather={p50:clamp(baseline*f.factor),factor:f.factor,n:f.n};
     if(recentFactor!==null&&leadHours<=6&&date===localParts(now,config.timezone).date)predictions.nowcast={p50:clamp(baseline*(1+(recentFactor-1)*Math.exp(-leadHours/3))),factor:recentFactor,n:recent.length};
     const band=empiricalBand(history,baseline,context,mode,leadHours,now);if(band)predictions.band={p50:baseline,p10:clamp(Math.min(baseline,band.p10)),p90:clamp(Math.max(baseline,band.p90)),n:band.n};
+    const providerPredictions={},providerIssued={};for(const provider of config.providers.filter(p=>p.enabled)){const detail=forecast.details?.find(d=>d.provider===provider.id),at=detail?.receivedAt;if(!Number.isFinite(at)||at>now||now-at>6*H)continue;const rows=base.map(row=>({start:row.start,value:row.sources?.find(s=>s.provider===provider.id)?.rawWh})),wh=sumHour(rows,start,'value');if(wh!==null){providerPredictions[provider.id]=wh/1000;providerIssued[provider.id]=at;}}
     const baseWh=sumHour(houseForecast?.rows||[],start,'baseWh'),houseBase=baseWh===null?null:baseWh/1000,temp=predictLoad(load,houseBase,weatherRow?.temperature);if(temp!==null)predictions.temperature={p50:temp,n:load.n};
     // Capture all targets, including missing ML, so later arrivals never backfill earlier forecasts.
-    this.state.pending[key]={start,date,mode,issuedAt:now,baseline,base:houseBase,loadKey:loadDefinition(loadSettings),baseMeasurementKey:measuredLoadKey(loadSettings,config),predictions,weather:weatherRow,leadHours,context,appVersion,hourBucket:Math.floor(Number(localParts(start,config.timezone).hour)/3),solarHour:solarHour(start+H/2,config.location.longitude||0)};
+    this.state.pending[key]={start,date,mode,issuedAt:now,baseline,providerPredictions,providerIssued,providers:config.providers.filter(p=>p.enabled).map(p=>p.id),base:houseBase,loadKey:loadDefinition(loadSettings),baseMeasurementKey:measuredLoadKey(loadSettings,config),predictions,weather:weatherRow,leadHours,context,appVersion,hourBucket:Math.floor(Number(localParts(start,config.timezone).hour)/3),solarHour:solarHour(start+H/2,config.location.longitude||0)};
    }
   }
   this.state.lastCapture=now;this.state.lastModel={temperature:load?{days:load.days,n:load.n,coefficients:load.coefficients}:null,recentHours:recent.length};await this.save();
  }
  async settle(samples,c,loadSettings,statistics,now,baseStatistics={}){const changed=new Set(),loadKey=loadDefinition(loadSettings);for(const [key,r] of Object.entries(this.state.pending)){
-   if(r.start+H>now)continue;const near=samples.filter(s=>s.at>=r.start-c.quality.maxGapSeconds*1000&&s.at<=r.start+H+c.quality.maxGapSeconds*1000&&s.at<=now),quarters=Array.from({length:4},(_,i)=>actualInterval(near,r.start+i*Q,c)),powerValid=quarters.every(q=>q.coverage>=.95&&!q.reasons.some(x=>x!=='limit falownika'));
-   const stat=statistics[r.start],fromStatistics=Number.isFinite(stat)&&stat>=0&&stat<=c.inverter.limitW/1000*1.25,actual=fromStatistics?stat:powerValid?quarters.reduce((n,q)=>n+q.wh,0)/1000:null;
+   if(r.start+H>now)continue;const near=samples.filter(s=>s.at>=r.start-c.quality.maxGapSeconds*1000&&s.at<=r.start+H+c.quality.maxGapSeconds*1000&&s.at<=now),qualification=qualifyHour(near,r.start,c,statistics[r.start]),actual=qualification.actualKWh;
    if(actual===null&&now-r.start<7*DAY)continue;
-   const trainEligible=actual!==null&&powerValid&&!near.some(s=>s.at>=r.start&&s.at<r.start+H&&(s.productionBlocked||s.voltageFlag!=='normal'||!c.quality.normalStatuses.includes(s.status))),baseActual=r.loadKey===loadKey?integral(near,r.start,r.start+H,s=>s.labBaseKey===r.loadKey?s.labBaseW:null,c.quality.maxGapSeconds*1000).kWh:null,roofs={};
+   const trainEligible=qualification.trainEligible,baseActual=r.loadKey===loadKey?integral(near,r.start,r.start+H,s=>s.labBaseKey===r.loadKey?s.labBaseW:null,c.quality.maxGapSeconds*1000).kWh:null,roofs={};
    if(trainEligible)for(const id of c.strings.map(s=>s.id)){const dc=integral(near,r.start,r.start+H,s=>s.strings?.[id],c.quality.maxGapSeconds*1000).kWh;roofs[id]={dc,reference:clearSkyHour(r.start,id,c,'DC')};}
-   const record={...r,actual,actualBase:baseActual,actualSource:fromStatistics?'statystyki HA':powerValid?'całkowanie mocy AC':'brak poprawnego pomiaru',settledAt:now,trainEligible,roofs};const day=this.files.get(r.date)||{schema:1,date:r.date,records:[]};day.records=day.records.filter(x=>x.mode!==r.mode||x.start!==r.start);day.records.push(record);this.files.set(r.date,day);this.records=this.records.filter(x=>x.mode!==r.mode||x.start!==r.start);this.records.push(record);changed.add(r.date);delete this.state.pending[key];
+   const record={...r,actual,actualBase:baseActual,actualSource:qualification.actualSource,qualification,settledAt:now,trainEligible,roofs};const day=this.files.get(r.date)||{schema:1,date:r.date,records:[]};day.records=day.records.filter(x=>x.mode!==r.mode||x.start!==r.start);day.records.push(record);this.files.set(r.date,day);this.records=this.records.filter(x=>x.mode!==r.mode||x.start!==r.start);this.records.push(record);changed.add(r.date);delete this.state.pending[key];
   }
    for(const r of this.records){const x=baseStatistics[r.start];if(r.actualBase!==null||!x||r.baseMeasurementKey!==x.key||r.loadKey!==loadKey||!Number.isFinite(x.kWh)||x.kWh<0||x.knownAt>now||r.start+H>now)continue;r.actualBase=x.kWh;r.baseSettledAt=now;r.actualBaseSource='zamknięte statystyki energii: PV + import − eksport − urządzenia';changed.add(r.date);}
    for(const date of changed){const day=this.files.get(date);await this.store.atomic('lab-day-'+date+'.json',day);this.state.days[date]={hours:day.records.filter(r=>r.mode==='rolling'&&r.actual!==null).length,excluded:day.records.filter(r=>r.actual===null).length};}
@@ -74,8 +95,8 @@ export class ForecastLab{
  }
  view(c,now=Date.now()){
   const context=this.state.context,metrics=['rolling','day_ahead'].flatMap(mode=>['ml','weather','band','nowcast','temperature','memory',...['ecmwf_ifs025','ncep_gfs_global','icon_seamless','meteofrance_seamless','ukmo_seamless','ecmwf_aifs025_single'].map(id=>'model_'+id)].map(method=>summarizeExperiment(this.records,method,context,mode))),latest=Object.values(this.state.pending).filter(r=>r.context===context&&r.mode==='rolling'&&r.start>=now-H).sort((a,b)=>a.start-b.start),past=this.records.filter(r=>r.context===context&&r.mode==='rolling'&&now-r.start<3*DAY).map(r=>({start:r.start,actual:r.actual,baseline:r.baseline,ml:r.predictions.ml?.p50??null}));
-  const readiness=Object.fromEntries(['rolling','day_ahead'].map(mode=>{const rows=this.records.filter(r=>r.context===context&&r.mode===mode&&r.start+H<=now&&Number.isFinite(r.actual)),qualified=rows.filter(r=>r.trainEligible&&r.baseline>=.05);return [mode,{measured:rows.length,qualified:qualified.length,withWeather:qualified.filter(r=>r.weather?.cloud).length,baseMeasured:rows.filter(r=>Number.isFinite(r.actualBase)).length}];}));
-  return {readiness,lossMap:liveRoofLoss(this.records,context,c,now),memory:memoryView(this.records,context,c,now),providerDays:experimentalProviderDays(this.state.source,c),schema:1,enabled:this.state.settings.enabled,settings:this.state.settings,influence:0,readOnly:true,source:{...this.state.source,rows:undefined,periods:this.state.source.rows?.length||0},weather:{entity:this.state.weather.entity,at:this.state.weather.at,error:this.state.weather.error,periods:this.state.weather.rows?.length||0,observation:this.state.observation},lastCapture:this.state.lastCapture,metrics,models:this.state.lastModel,roofs:roofDiagnostics(this.records,context,c.strings.map(s=>s.id)),archivedDays:Object.keys(this.state.days).length,pendingHours:latest.length,comparison:[...this.records,...Object.values(this.state.pending)].filter(r=>r.context===context).map(r=>({start:r.start,date:r.date,mode:r.mode,issuedAt:r.issuedAt,baseline:r.baseline,actual:r.actual??null,actualSource:r.actualSource??null,predictions:r.predictions})),curves:latest.map(r=>({start:r.start,baseline:r.baseline,base:r.base,...r.predictions})),past,history:this.records.filter(r=>r.context===context&&r.actual!==null).sort((a,b)=>b.start-a.start).slice(0,120).map(({roofs,...r})=>r)};
+  const readiness=Object.fromEntries(['rolling','day_ahead'].map(mode=>{const rows=this.records.filter(r=>r.context===context&&r.mode===mode&&r.start+H<=now&&Number.isFinite(r.actual)),qualified=rows.filter(r=>r.trainEligible&&r.baseline>=.05);const reasons={};for(const r of rows)for(const reason of r.qualification?.trainingReasons||[])reasons[reason]=(reasons[reason]||0)+1;return [mode,{reasons,legacy:rows.filter(r=>!r.qualification).length,measured:rows.length,qualified:qualified.length,withWeather:qualified.filter(r=>r.weather?.cloud).length,baseMeasured:rows.filter(r=>Number.isFinite(r.actualBase)).length}];}));
+  return {readiness,lossMap:liveRoofLoss(this.records,context,c,now),memory:memoryView(this.records,context,c,now),providerDays:experimentalProviderDays(this.state.source,c),schema:1,enabled:this.state.settings.enabled,settings:this.state.settings,influence:0,readOnly:true,source:{...this.state.source,rows:undefined,periods:this.state.source.rows?.length||0},weather:{entity:this.state.weather.entity,at:this.state.weather.at,error:this.state.weather.error,periods:this.state.weather.rows?.length||0,observation:this.state.observation},lastCapture:this.state.lastCapture,metrics,models:this.state.lastModel,roofs:roofDiagnostics(this.records,context,c.strings.map(s=>s.id)),archivedDays:Object.keys(this.state.days).length,pendingHours:latest.length,comparison:[...this.records,...Object.values(this.state.pending)].filter(r=>r.context===context).map(r=>({start:r.start,date:r.date,mode:r.mode,issuedAt:r.issuedAt,baseline:r.baseline,actual:r.actual??null,actualSource:r.actualSource??null,providerPredictions:r.providerPredictions,providerIssued:r.providerIssued,providers:r.providers,predictions:r.predictions})),curves:latest.map(r=>({start:r.start,baseline:r.baseline,base:r.base,...r.predictions})),past,history:this.records.filter(r=>r.context===context&&r.actual!==null).sort((a,b)=>b.start-a.start).slice(0,120).map(({roofs,...r})=>r)};
  }
  async export(){if(this.writable===false)return {...this.state,archiveError:this.state.error};const days=[];for(const file of await this.store.files())if(/^lab-day-\d{4}-\d{2}-\d{2}\.json$/.test(file.name))days.push(await this.store.read(file.name,null));return {...this.state,archivedDays:days};}
 }

@@ -1,8 +1,8 @@
 # PV Lab — pełna instrukcja użytkownika
 
-<!-- pv-lab-manual-version: 0.15.2 -->
+<!-- pv-lab-manual-version: 0.15.3 -->
 
-**Wersja aplikacji i instrukcji: 0.15.2.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
+**Wersja aplikacji i instrukcji: 0.15.3.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
 
 ## 1. Cel i zasada działania
 
@@ -1208,7 +1208,7 @@ Wariant krótkoterminowy wymaga co najmniej dwóch poprawnie zmierzonych, już z
 
 ### 27.5. Połacie i temperatura zużycia domu
 
-Diagnostyka połaci porównuje zmierzoną energię DC każdej połaci z modelem odniesienia, przy podobnej pogodzie i położeniu Słońca. Potrzebuje co najmniej 14 wcześniejszych dni i 10 porównywalnych godzin. Sygnalizuje jednostronny spadek, gdy przez dwa ostatnie dni występują co najmniej dwie takie obserwacje na dzień, poziom jednej połaci spada poniżej 70% odniesienia, a druga pozostaje na co najmniej 80%. Wspólny spadek obu połaci nie jest automatycznie uznawany za problem jednej. To sygnał do sprawdzenia, nie rozpoznanie przyczyny ani korekta prognozy AC. Luki, nieprawidłowy status i problemy napięcia są wyłączane z uczenia.
+Diagnostyka połaci porównuje zmierzoną energię DC każdej połaci z modelem odniesienia, przy podobnej pogodzie i położeniu Słońca. Potrzebuje co najmniej 14 wcześniejszych dni i 10 porównywalnych godzin. Sygnalizuje jednostronny spadek, gdy przez dwa ostatnie dni występują co najmniej dwie takie obserwacje na dzień, poziom jednej połaci spada poniżej 70% odniesienia, a druga pozostaje na co najmniej 80%. Wspólny spadek obu połaci nie jest automatycznie uznawany za problem jednej. To sygnał do sprawdzenia, nie rozpoznanie przyczyny ani korekta prognozy AC. Luki, nieprawidłowy status i nieznana jakość napięcia są wyłączane z uczenia. Samo wysokie napięcie przy normalnej pracy jest ostrzeżeniem; wykrywanie uporczywych różnic paneli ma osobne, bardziej restrykcyjne warunki.
 
 Model temperatury uczy się różnicy między oczyszczoną bazą domu a jej prognozą: osobno wpływu chłodu poniżej 15°C i ciepła powyżej 22°C. Wymaga 100 poprawnych godzin z 14 dni w zgodnej konfiguracji. Starsze obserwacje z 90 dni tracą wagę z połowicznym czasem 21 dni. Baza rzeczywista pochodzi ze świeżych pomiarów domu i odejmowanych urządzeń lub z zamkniętych, kompletnych statystyk energii w identycznej zapisanej definicji pomiaru (rozdział 40). Luka nie jest wypełniana zerem; późniejszy odczyt ma osobny czas poznania i nie może wejść do wcześniejszego treningu. Prognoza temperatury musi być znana w momencie wydania wariantu. Nowe uruchomienia urządzeń nie są ponownie dodawane do modelu bazy. Wynik jest oceniany w laboratorium, nie zmienia planera.
 
@@ -1355,7 +1355,7 @@ Oryginał zastępujemy częściami i oznaczamy jako świadomie zastąpiony, aby 
 
 Eksperymentalna prognoza ML jest widoczna w „Porównanie prognoz i produkcji”, „Prognoza godzina po godzinie” oraz „Prognoza a produkcja”. Jej udział w końcowej prognozie, Energii i Auto nadal wynosi 0%. Tabela godzinowa pokazuje ML w tej samej jednostce kWh, z tym samym oznaczaniem najlepszej i najgorszej prognozy po zakończeniu godziny. W trwającej godzinie częściowej produkcji nie porównujemy z prognozą pełnej godziny.
 
-W „Czy PV Lab poprawia wynik?” każdy horyzont ma dodatkowe porównanie z ML na wspólnych zapisanych godzinach. Gdy mamy wspólne godziny z ML, to porównanie jest główną tabelą. Starsze podsumowanie dostawców pozostaje pod „Pełna dostępna historia bez ML”; nie ograniczamy go do krótkiej historii nowego źródła. Stosujemy wybraną karę za niedoszacowanie, tak samo jak w pozostałych ocenach. Nie pokazujemy pełnej doby ML, jeśli brakuje choć jednej wymaganej godziny produkcyjnej. Godziny z innego zestawu dostępnych źródeł tworzą osobne grupy, których nie należy porównywać jak jednego rankingu.
+W „Czy PV Lab poprawia wynik?” każdy horyzont ma dodatkowe porównanie z ML na wspólnych zapisanych godzinach. Obok niego pozostaje osobne porównanie „Bez ML — pełna dostępna historia”; krótsza historia nowego źródła go nie ogranicza. Stosujemy wybraną karę za niedoszacowanie, tak samo jak w pozostałych ocenach. Nie pokazujemy pełnej doby ML, jeśli brakuje choć jednej wymaganej godziny produkcyjnej. Godziny z innego zestawu dostępnych źródeł tworzą osobne grupy, których nie należy porównywać jak jednego rankingu.
 
 „Średni błąd na wspólnych godzinach wybranego zakresu” uwzględnia ML, gdy ma zapis sprzed początku godziny i pomiar, wraz z kompletem włączonych dostawców. Wszystkie słupki tego porównania są wtedy liczone na tych samych godzinach. Gdy takich godzin nie ma, widoczne pozostaje dotychczasowe porównanie i informacja o oczekiwaniu na ML. Te oceny wykorzystują ostatnie 7 dni dostępnego szczegółowego raportu. Szersze archiwum obserwacji ML pozostaje w sekcji laboratoryjnej; nie odtwarzamy prognoz dostawców po fakcie.
 
@@ -1755,3 +1755,42 @@ Migracja nie zmienia ustawień, nie zatwierdza planów, nie wysyła poleceń do 
 Starsze aplikacje nie umieją czytać nowych skompresowanych plików stanu i próbek. Powrót do starszej wersji wymaga wcześniejszego rozpakowania tych plików albo przywrócenia kopii HA sprzed aktualizacji. Nie wystarczy sam plik kopii analitycznej JSON, jeśli starsza aplikacja nie ma funkcji jego importu. Nowa wersja nadal czyta wcześniejsze zwykłe pliki, więc nie wymaga ich ręcznej konwersji.
 
 Z wcześniejszego przeglądu pozostają: spójność kwalifikacji do uczenia i zestawów rankingów oraz prostszy ekran podsumowania dni. Trzy uzgodnione etapy zostały wcześniej wdrożone; ta aktualizacja kończy osobną pracę nad rozmiarem zapisów i dużym eksportem.
+
+
+## 42. Dane do uczenia i wspólne porównania (0.15.3)
+
+### 42.1. Dwie różne oceny jakości
+
+Do oceny prognozy wystarcza wiarygodna energia zakończonej godziny: poprawny przyrost kWh ze statystyk lub całkowanie poprawnej mocy z co najmniej 95% pokrycia każdego kwadransa. W całkowaniu odrzucamy wartości ujemne, nieliczbowe i ponad 125% limitu falownika oraz przerwy przekraczające skonfigurowany limit. Import inspekcyjny bez potwierdzonej świeżości nie zastępuje pomiaru energii. Statystyki mają pierwszeństwo, lecz same nie potwierdzają warunków do uczenia.
+
+Do nauki korekty potrzebne są dodatkowo normalny status falownika, znana jakość napięcia, brak limitu falownika (dotychczasowy próg 98%), brak ograniczenia produkcji lub podejrzenia zasłonięcia oraz potwierdzona jakość historii. Główna kalibracja i nowe rozliczenia laboratorium używają tych samych warunków. Samo wysokie napięcie przy normalnej pracy pozostaje ostrzeżeniem — nie oznacza automatycznie odrzucenia. Pozycje z napięciem, ale statusem przestoju, nie uczą typowej korekty nasłonecznienia.
+
+Oznaczone próbki pozostają w szeregu podczas kwalifikacji. Nie usuwamy ich przed całkowaniem, gdyż połączenie sąsiednich poprawnych punktów mogłoby ukryć krótki okres zasłonięcia. Nie zmieniono progów minimalnej prognozy 20 Wh ani liczby próbek do głównej kalibracji. Przykład: energia 0,5 kWh ze statystyk i brak mocy daje ocenę dostawców, lecz nie daje nowej próbki do uczenia korekty.
+
+### 42.2. Rzeczywista świeżość danych HA
+
+Zbiorczy odczyt last_reported obejmuje teraz nie tylko moc i urządzenia planera, lecz również napięcia faz, moc wejściową, energię całkowitą i dobową oraz napięcia/prądy PV1/PV2. HA może od dawna pokazywać ten sam stan — poprawne świeże zgłoszenie zachowuje jego rzeczywisty czas. Błąd weryfikacji nie odmładza danych. Odczyt mocy lub statusu o ponad minutę z przyszłości jest odrzucany. Encje i ustawienia użytkownika pozostają te same.
+
+### 42.3. Gdzie zobaczyć kwalifikację
+
+Źródła danych → Pomiary do uczenia pokazuje liczniki sprawdzonych kwadransów i spełniających warunki pomiaru, od początku nowej diagnostyki. Rozwinięcie podaje powody pominięcia; jeden kwadrans może mieć kilka powodów. To nie jest liczba faktycznie wyuczonych prognoz: potrzebna jest jeszcze odpowiednia wcześniejsza prognoza, a jeden kwadrans może oceniać kilka źródeł i wyprzedzeń.
+
+Laboratorium a produkcja pokazuje liczbę godzin do uczenia oraz powody ich pominięcia. Nowe rozliczone rekordy zachowują qualification: pokrycie, źródło energii, powody wykluczenia z pomiaru i uczenia oraz ostrzeżenia. Starsze rekordy bez tych szczegółów są opisane osobno; ich dawny trainEligible i wyniki pozostają zachowane. Aktualizacja nie zeruje model.json ani wcześniej wyliczonych korekt i nie tworzy brakujących pomiarów po fakcie.
+
+### 42.4. Uczciwy ranking z ML
+
+Sama ta sama godzina produkcji nie wystarcza do porównania wersji: prognoza zapisana o 09:45 mogła znać inne warunki niż wersja z 09:15. Od tej aktualizacji laboratorium zachowuje providerPredictions i providerIssued razem z baseline PV Lab, ML i issuedAt. Prognozy pochodzą z tego samego momentu dostępności; dostawca może mieć starszy odczyt, o ile nie jest starszy niż 6 godzin. Nie traktujemy tej daty jako gwarantowanej godziny wydania modelu pogodowego.
+
+W Prognoza a produkcja → Czy PV Lab poprawia wynik? porównanie bez ML nadal używa pełnej dostępnej historii dotychczasowych dostawców. Osobny ranking z ML używa wspólnych godzin z pomiarem i prognoz zamrożonych w tym samym momencie zapisu. Ocenia PV Lab z tego wspólnego zapisu, a nie późniejszy wynik głównego raportu. Nowe zapisy mogą być porównane nawet wtedy, gdy później powstała inna publikacja głównego raportu. Dla wcześniejszych rekordów bez kopii źródeł najpierw sprawdzamy oryginalne archiwum forecast: dobieramy ostatnią wersję każdego dostawcy odczytaną nie później niż issuedAt laboratorium i nie starszą niż 6 godzin. Wymagamy pełnych czterech kwadransów i zgodnego kontekstu konfiguracji. Dopisujemy wyłącznie metadane porównania, w tym providerCaptureRecoveredAt i źródło odzyskania; wcześniejsze prognozy ML/PV Lab, wyniki, czasy i oznaczenia uczenia pozostają takie same. Sprawdzenie odbywa się przy obserwacji laboratorium, nie częściej niż co 30 minut. Gdy oryginalne archiwum nie pozwala odzyskać kompletu, wymagamy dokładnie jednakowego czasu zapisu ML i głównego raportu; brak zgodności wyklucza tylko ten ranking. Nie usuwamy wcześniejszych zapisów ani nie rekonstruujemy ich nowym modelem.
+
+Pod rankingiem jest liczba zapisów ML z pomiarem, zgodnych zapisów z kompletem źródeł oraz zapisów z innym momentem wydania. Początkowa liczba wspólnych godzin może spaść po usunięciu nieporównywalnych połączeń. Nie oznacza to utraty historii. Laboratorium nadal pozwala porównać ML z jego własnym równocześnie zapisanym baseline PV Lab. Ranking z dostawcami korzysta z ostatnich 7 dni szczegółów godzinowych raportu; dotychczasowa retencja nie zmienia się.
+
+Tabela Prognoza godzina po godzinie i tabela głównego raportu nadal pokazują wcześniejsze prognozy ML. Jeśli są z innego momentu niż pozostałe wyświetlane kolumny, ML dostaje opis Inny moment zapisu — poza rankingiem, bez koloru zwycięzcy i bez udziału w wyborze najniższego błędu tej godziny. Wykresy zachowują oryginalne wersje i czasy dostępne w opisach punktów.
+
+Prognoza na jutro i prognoza bieżąca nadal mają osobne rankingi. Kara za zawyżenie pozostaje 100%, za niedoszacowanie domyślnie 50%. Zmiana oceny na ekranie nie zmienia wag modelu. ML i eksperymenty nadal mają 0% udziału w końcowej prognozie, Energii oraz Auto.
+
+### 42.5. Pełne doby, powtórzone godziny i historia
+
+W szczegółowym porównaniu wybranego zakresu błąd sumy dobowej liczymy z faktycznie wybranych, unikalnych godzin. Zaznaczenie fragmentu dnia nie odziedziczy pełnej doby z zapamiętanego podsumowania. Podwójne dostarczenie tego samego rekordu nie zwiększa liczby godzin. Równy najniższy błąd ważony oznaczamy ✓ u wszystkich remisujących dostawców, a nie tylko u pierwszego wiersza. Dwie jesienne godziny o tej samej lokalnej etykiecie mają różne znaczniki UTC i nadal są oceniane osobno.
+
+Nie modyfikujemy dawnych prognoz ani ustawień retencji, taryf, planów i profili urządzeń. Dawne model.scores, commonScores i archiwalne podsumowania pozostają zachowane; nowa kwalifikacja obowiązuje kolejne sprawdzane przedziały. Do ukończenia pozostaje czytelniejsze podsumowanie dni: produkcja, zużycie domu, dostępna nadwyżka, niepewność i wynik rzeczywisty w jednym widoku.

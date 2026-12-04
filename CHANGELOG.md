@@ -1,3 +1,11 @@
+# 0.15.3
+
+- Spójne pomiary do uczenia: główna kalibracja i laboratorium stosują wspólną ocenę jakości mocy. Prawidłowa energia może służyć raportom mimo braku danych do uczenia. Śnieg, ograniczenie produkcji, przestój, clipping, niepotwierdzony import i niepełny pomiar mają jawne powody pominięcia. Samo wysokie napięcie przy normalnej pracy pozostaje ostrzeżeniem.
+- Świeżość napięć, energii i prądów/napięć połaci jest odczytywana zbiorczo z rzeczywistego last_reported HA. Czas odświeżenia strony nie staje się czasem pomiaru. Przyszłe, ujemne i fizycznie niewiarygodne odczyty nie stają się poprawną energią.
+- Laboratorium zapisuje prognozy dostawców i PV Lab razem z ML. Ranking z ML używa wspólnego momentu zapisu. Metadane starszych porównań można odzyskać z oryginalnych prognoz dostawców dostępnych przed zapisem ML, bez zmiany dawnych prognoz. Pozostałe niezgodne zapisy pozostają w laboratorium, lecz nie są mieszane w rankingu. ML nadal nie wpływa na prognozę końcową i Auto.
+- Częściowy wybór godzin nie dziedziczy błędu pełnej doby; powtórzony rekord nie zwiększa liczby porównań. Niezależne godziny zmiany czasu pozostają osobne.
+- Źródła danych pokazują kwalifikację pomiarów do uczenia; laboratorium pokazuje przyczyny pominięcia i starsze zapisy bez nowych oznaczeń. Dotychczasowy model, historia, ustawienia i retencja pozostają zachowane.
+
 # 0.15.2
 
 - Bezstratne zmniejszenie zapisów: kompresja dużych archiwów JSON, próbek oraz dzienników wykonań i zmian. Ustawienia i klucze zachowują dotychczasowy format.

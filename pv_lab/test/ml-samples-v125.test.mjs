@@ -11,9 +11,9 @@ test('current ML day totals convert Wh once and cap each quarter without calibra
  assert.deepEqual(source,JSON.parse(before)[1]);assert.deepEqual(experimentalProviderDays({...source,status:'stale'},c),[]);assert.deepEqual(experimentalProviderDays(null,c),[]);
 });
 function fixture(){
- const hours=Array.from({length:6},(_,i)=>({start:t-(5-i)*DAY,mode:'rolling',date:new Date(t-(5-i)*DAY).toISOString().slice(0,10),providers:['solar'],actualKWh:1,predictions:{pv_lab:i<3?2:1.1,solar:i<3?1:1.2}}));
+ const hours=Array.from({length:6},(_,i)=>({start:t-(5-i)*DAY,at:t-(5-i)*DAY-H,mode:'rolling',date:new Date(t-(5-i)*DAY).toISOString().slice(0,10),providers:['solar'],actualKWh:1,predictions:{pv_lab:i<3?2:1.1,solar:i<3?1:1.2}}));
  const days=hours.map(r=>({mode:r.mode,date:r.date,expectedHours:1,cohorts:comparisonCohorts([r],{hourly:true})}));
- return {config:{providers:[{id:'solar',enabled:true}]},reports:{hours,days},forecastLab:{comparison:hours.slice(-2).map(r=>({start:r.start,mode:r.mode,date:r.date,issuedAt:r.start-H,predictions:{ml:{p50:1.05}}}))}};
+ return {config:{providers:[{id:'solar',enabled:true}]},reports:{hours,days},forecastLab:{comparison:hours.slice(-2).map(r=>({start:r.start,mode:r.mode,date:r.date,issuedAt:r.start-H,baseline:r.predictions.pv_lab,predictions:{ml:{p50:1.05}}}))}};
 }
 test('adding short ML history preserves the six-day provider sample and scores every ML member on the same two hours',()=>{
  const d=fixture(),before=JSON.stringify(d),groups=forecastErrorGroups(d,'rolling','2026-11-01','2026-11-30');

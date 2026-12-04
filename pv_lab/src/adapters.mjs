@@ -34,7 +34,7 @@ export function combineGroups(groups) {
 export function readValue(states,id,at,c,expectedUnit){
   const s=states.get(id);if(!s)return null;
   const reported=Date.parse(s.last_reported||s.last_updated);
-  if(!Number.isFinite(reported)||at-reported>c.quality.staleSeconds*1000)return null;
+  if(!Number.isFinite(reported)||reported>at+60000||at-reported>c.quality.staleSeconds*1000)return null;
   const n=numeric(s.state);if(n===null)return null;
   const unit=s.attributes?.unit_of_measurement;
   if(expectedUnit==='W')return unit==='W'?n:unit==='kW'?n*1000:null;
@@ -44,7 +44,7 @@ export function readValue(states,id,at,c,expectedUnit){
 export function makeSample(states,c,at=Date.now()) {
   const val=(id,unit)=>readValue(states,id,at,c,unit);
   const statusEntity=states.get(c.entities.status), statusAt=Date.parse(statusEntity?.last_reported||statusEntity?.last_updated);
-  const status=Number.isFinite(statusAt)&&at-statusAt<=c.quality.staleSeconds*1000?statusEntity.state:null;
+  const status=Number.isFinite(statusAt)&&statusAt<=at+60000&&at-statusAt<=c.quality.staleSeconds*1000?statusEntity.state:null;
   const voltages=c.entities.voltages.map(id=>val(id,'V'));
   return {at,gridBalance:c.grid?.confirmed?val(c.grid.hourBalance,'kWh'):null,gridBalanceReported:Date.parse(states.get(c.grid?.hourBalance)?.last_reported||states.get(c.grid?.hourBalance)?.last_updated)||null,gridImport:c.grid?.confirmed?val(c.grid.importEnergy,'kWh'):null,gridExport:c.grid?.confirmed?val(c.grid.exportEnergy,'kWh'):null,power:val(c.entities.power,'W'),inputPower:val(c.entities.inputPower,'W'),totalEnergy:val(c.entities.totalEnergy,'kWh'),dailyEnergy:val(c.entities.dailyEnergy,'kWh'),
     status,alarms:states.get(c.entities.alarms)?.state??null,voltages,voltageFlag:voltages.some(v=>v===null)?'missing':voltages.some(v=>v>=c.quality.voltageWarning)?'high':'normal',voltageThreshold:c.quality.voltageWarning,
