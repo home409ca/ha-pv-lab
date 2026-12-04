@@ -20,6 +20,8 @@ test('HTTP: rzeczywisty odczyt przez adaptery, ustawienia, import, brak ujawnien
   const map=Object.fromEntries(Array.from({length:8},(_,i)=>[new Date(slot+i*900000).toISOString(),250]));
   states.push(state('sensor.energy_production_today_3',3,'kWh',{wh_period_15m:map}));
   states.push(state('sensor.solcast_pv_forecast_prognoza_na_dzisiaj',3,'kWh',{detailedForecast:Array.from({length:4},(_,i)=>({period_start:new Date(slot+i*1800000).toISOString(),pv_estimate:1}))}));
+  const localDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:defaults.timezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(t),psToday=localDay(now),psTomorrow=localDay(now+86400000);
+  for(const [suffix,day] of [['today',psToday],['tomorrow',psTomorrow]])states.push(state('sensor.pvstrings_ac_'+suffix,1,'kWh',{semantics:'Hardware potential behind the inverter, capped at its rated AC power only.',partial:false,unconverted_strings:[],storage_strings:[],forecast:Array.from({length:80},(_,i)=>({datetime:new Date(hour+(i-24)*3600000).toISOString(),potential_kwh:.5})).filter(r=>localDay(Date.parse(r.datetime))===day)}));
   let badCall=false;const mock=http.createServer(async(req,res)=>{if(req.headers.authorization!=='Bearer TEST_PRIVATE_TOKEN'){badCall=true;res.writeHead(401);res.end();return;}
     let payload='';for await(const chunk of req)payload+=chunk;
     res.setHeader('Content-Type','application/json');if(req.url==='/api/states')return res.end(JSON.stringify(states));
@@ -60,6 +62,11 @@ test('HTTP: rzeczywisty odczyt przez adaptery, ustawienia, import, brak ujawnien
     assert.equal((await fetch(base+'/insights.js')).status,200);
     assert.equal((await fetch(base+'/api/integration')).status,401);
     assert.equal(v.daySummary.version,1);assert.equal(v.daySummary.upcoming.length,7);assert.equal((await fetch(base+'/day-summary.js')).status,200);
+    assert.equal(v.forecastLab.pvStrings.source.status,'ready');assert.ok(v.forecastLab.pvStrings.source.periods>=24);assert.equal(v.forecastLab.influence,0);assert.ok(v.forecastLab.curves.some(r=>r.pvstrings?.p50===.5));
+    const experimentSettings={...v.forecastLab.settings,pvStrings:{enabled:true,todayEntity:'sensor.pvstrings_ac_today',tomorrowEntity:'sensor.pvstrings_ac_tomorrow'}};
+    assert.equal((await post('/api/forecast-lab',experimentSettings)).status,200);assert.equal((await get('/api/view')).forecastLab.pvStrings.settings.todayEntity,'sensor.pvstrings_ac_today');
+    assert.equal((await post('/api/forecast-lab',{...experimentSettings,pvStrings:{...experimentSettings.pvStrings,todayEntity:'switch.dishwasher'}})).status,400);
+    assert.equal((await get('/api/view')).forecastLab.pvStrings.settings.todayEntity,'sensor.pvstrings_ac_today');
     const pairingKey=v.integrationSetup.token,paired=await fetch(base+'/api/integration',{headers:{Authorization:'Bearer '+pairingKey}});assert.equal(paired.status,200);const contract=await paired.json();assert.equal(contract.schema,1);assert.equal(contract.days.length,8);assert.equal(contract.energyWhHours[permanentStart],1234);assert.equal(contract.energyWhHours[recoveryKey],400);assert.ok(!JSON.stringify(contract).includes(pairingKey));
     assert.equal((await post('/api/integration',{}, {Authorization:'Bearer '+pairingKey})).status,405);
     await writeFile(path.join(dir,'download-test.json'),JSON.stringify({text:'x'.repeat(50000)}));const files=await get('/api/files');assert.ok(files.usage.dataBytes>=50000);assert.ok(files.usage.codeBytes>0);assert.equal(files.usage.totalBytes,files.usage.dataBytes+files.usage.codeBytes);const download=await fetch(base+'/api/file?name=download-test.json&download=1');assert.equal(download.status,200);assert.match(download.headers.get('Content-Disposition'),/attachment/);assert.equal((await download.json()).text.length,50000);assert.equal((await fetch(base+'/api/file?name=influx-credentials.json&download=1')).status,404);const refreshed=await post('/api/reports/refresh',{});assert.equal(refreshed.status,200);assert.ok(Object.hasOwn(await refreshed.json(),'measurements'));assert.ok(!files.files.some(f=>f.name==='integration-key.json'));assert.equal((await fetch(base+'/api/file?name=integration-key.json')).status,404);
@@ -72,9 +79,9 @@ test('HTTP: rzeczywisty odczyt przez adaptery, ustawienia, import, brak ujawnien
     assert.equal((await post('/api/plan',{energyKWh:0},{Authorization:'Bearer '+pairingKey})).status,400);assert.equal((await post('/api/plan',{entities:{}},{Authorization:'Bearer '+pairingKey})).status,400);assert.equal((await post('/api/plan',{energyKWh:4},{Authorization:'Bearer wrong'})).status,401);
     assert.ok((await get('/api/view')).reports);assert.ok((await get('/api/view')).planner);assert.equal((await fetch(base+'/planning.js')).status,200);
     assert.equal((await fetch(base+'/appliances.js')).status,200);
-    const htmlResponse=await fetch(base+'/');assert.equal(htmlResponse.headers.get('cache-control'),'no-store');assert.ok((await htmlResponse.text()).includes('./ui/0.15.4/app.js'));
-    const uiResponse=await fetch(base+'/ui/0.15.4/app.js');assert.equal(uiResponse.status,200);assert.ok(uiResponse.headers.get('cache-control').includes('immutable'));
-    assert.equal((await fetch(base+'/ui/0.15.4/historical.js')).status,200);assert.equal((await fetch(base+'/ui/0.15.4/view-state.js')).status,200);assert.equal((await fetch(base+'/ui/0.4.2/app.js')).status,410);
+    const htmlResponse=await fetch(base+'/');assert.equal(htmlResponse.headers.get('cache-control'),'no-store');assert.ok((await htmlResponse.text()).includes('./ui/0.15.5/app.js'));
+    const uiResponse=await fetch(base+'/ui/0.15.5/app.js');assert.equal(uiResponse.status,200);assert.ok(uiResponse.headers.get('cache-control').includes('immutable'));
+    assert.equal((await fetch(base+'/ui/0.15.5/historical.js')).status,200);assert.equal((await fetch(base+'/ui/0.15.5/view-state.js')).status,200);assert.equal((await fetch(base+'/ui/0.4.2/app.js')).status,410);
     assert.ok((await get('/api/historical-profile?date=2026-06-10')).rows);
 
     assert.equal((await post('/api/profiles/analyze',{deviceId:'pralka',days:1})).status,200);
@@ -102,7 +109,7 @@ test('HTTP: rzeczywisty odczyt przez adaptery, ustawienia, import, brak ujawnien
     assert.deepEqual((await get('/api/export')).panelLayout,visual);
     const invalid=structuredClone(visual);invalid.panels[panelId].x=999;assert.equal((await post('/api/panel-layout',invalid)).status,400);
     assert.deepEqual((await get('/api/view')).panelLayout,visual);
-    const zipped=await fetch(base+'/api/export?gzip=1');assert.equal(zipped.headers.get('content-type'),'application/gzip');const zipBackup=JSON.parse(gunzipSync(Buffer.from(await zipped.arrayBuffer())).toString());assert.equal(zipBackup.appVersion,'0.15.4');assert.equal(zipBackup.samples.length,(await get('/api/export')).samples.length);assert.ok(!JSON.stringify(zipBackup).includes('TEST_PRIVATE_TOKEN'));
+    const zipped=await fetch(base+'/api/export?gzip=1');assert.equal(zipped.headers.get('content-type'),'application/gzip');const zipBackup=JSON.parse(gunzipSync(Buffer.from(await zipped.arrayBuffer())).toString());assert.equal(zipBackup.appVersion,'0.15.5');assert.equal(zipBackup.samples.length,(await get('/api/export')).samples.length);assert.ok(!JSON.stringify(zipBackup).includes('TEST_PRIVATE_TOKEN'));
     const packedFile=(await get('/api/files')).files.find(f=>f.compressed);assert.ok(packedFile);const packed=await fetch(base+'/api/file?name='+encodeURIComponent(packedFile.name)+'&download=1');assert.ok(packed.headers.get('content-disposition').includes('.gz'));const raw=gunzipSync(Buffer.from(await packed.arrayBuffer())).toString();const unpacked=await fetch(base+'/api/file?name='+encodeURIComponent(packedFile.name)+'&download=1&unpack=1');assert.equal(await unpacked.text(),raw);assert.ok((await get('/api/file?name='+encodeURIComponent(packedFile.name))).text.startsWith('{'));
     const backup=await get('/api/export');assert.equal(backup.energyArchive.hours[permanentStart].wh,1234);const exported=JSON.stringify(backup);assert.ok(!exported.includes('TEST_PRIVATE_TOKEN'));assert.ok(!exported.includes(pairingKey));assert.ok(!output.includes('TEST_PRIVATE_TOKEN'));
     assert.equal((await post('/api/history',{days:1})).status,200);await until(async()=>{const x=await get('/api/view');return x.job&&!x.job.running;});

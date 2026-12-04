@@ -1,8 +1,8 @@
 # PV Lab — pełna instrukcja użytkownika
 
-<!-- pv-lab-manual-version: 0.15.4 -->
+<!-- pv-lab-manual-version: 0.15.5 -->
 
-**Wersja aplikacji i instrukcji: 0.15.4.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
+**Wersja aplikacji i instrukcji: 0.15.5.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
 
 ## 1. Cel i zasada działania
 
@@ -23,6 +23,7 @@ PV Lab tworzy jedną prognozę produkcji AC z prognoz dostawców, pomiarów i hi
 | Raport porównań | Ocenia wcześniejsze wyniki, nie zmienia przeszłości. |
 | Profile urządzeń, zużycie domu, ceny | Zmieniają rekomendacje uruchomienia, nie produkcję PV. |
 | Pogoda PV Lab i jej laboratorium | Osobna encja weather i ocena pogody; bez automatycznej zmiany danych PV, ML i Auto. |
+| PV Strings — eksperyment AC | Oryginalna krzywa AC wyłącznie do porównań: 0% wpływu na produkcję końcową, uczenie głównego modelu, Energię, planowanie i Auto. |
 | Laboratorium prognozy — ML i cztery etapy | Wyłącznie obserwacja: 0% wpływu na wynik, Energię, planowanie i Auto. |
 | Analiza AI | Wyłącznie raport doradczy; nie zmienia żadnych obliczeń ani urządzeń. |
 | Mapa dostępnej energii i zakres niepewności | Podgląd istniejących danych, bez zmiany końcowej prognozy i Auto. Wybranie godziny otwiera zakres planera do edycji. |
@@ -1800,7 +1801,7 @@ W szczegółowym porównaniu wybranego zakresu błąd sumy dobowej liczymy z fak
 Nie modyfikujemy dawnych prognoz ani ustawień retencji, taryf, planów i profili urządzeń. Dawne model.scores, commonScores i archiwalne podsumowania pozostają zachowane; nowa kwalifikacja obowiązuje kolejne sprawdzane przedziały. Do ukończenia pozostaje czytelniejsze podsumowanie dni: produkcja, zużycie domu, dostępna nadwyżka, niepewność i wynik rzeczywisty w jednym widoku.
 
 
-## 43. Energia dzień po dniu (0.15.4)
+## 43. Energia dzień po dniu (0.15.5)
 
 ### 43.1. Ten sam okres dla PV, domu i nadwyżki
 
@@ -1843,3 +1844,41 @@ Historyczna nadwyżka godzinowa to suma dodatnich różnic zmierzonego PV i domu
 Podsumowanie jest widokiem istniejących danych, bez nowego algorytmu prognozowania PV i bez zmiany kolejności planów, Auto, taryf lub cen. Nowy podgląd domu korzysta z tego samego modelu, tylko dla pełnego okresu mapy. Dotychczasowe wyuczone korekty i historia ocen pozostają zachowane. Nie zmieniamy konfiguracji, profili urządzeń, retencji ani wcześniejszych publikacji. Katalog danych zachowuje bezstratną kompresję z poprzednich wersji.
 
 Ukończono kolejność prac: rozliczanie wykonanych planów, odchudzenie zapisów, kwalifikacja uczenia i wspólne porównania oraz czytelne podsumowanie dni. Następna ocena skuteczności wymaga kolejnych rzeczywistych dni; szersze propozycje wizualne ze Słonecznika nie są tu automatycznie dodawane.
+
+## 44. PV Strings — eksperymentalna prognoza AC
+
+### 44.1. Odczyt i wybór encji
+
+W Prognozach → Laboratorium prognozy → Ustawienia eksperymentu i zapisu jest osobna opcja Zbieraj prognozy AC PV Strings oraz pola Prognoza AC na dziś i Prognoza AC na jutro. Domyślnie odczyt jest włączony, oba pola puste. Puste pole wykrywa tylko jednoznaczną encję całej instalacji według atrybutów kontraktu AC PV Strings 1.28. Nie zgadujemy podstawy AC po nazwie ani samej jednostce kWh. Kilka kandydatów wymaga ręcznego wskazania sensorów. Identyfikatory zależą od nazwy instalacji i języka HA.
+
+Odczyt wykorzystuje już pobrane stany HA, bez nowych zapytań lub resetowania modelu PV Strings. Zapis przebiega razem z laboratorium najwyżej raz na kwadrans, po aktualizacji stanów HA. Główny przełącznik zbierania eksperymentów obejmuje także PV Strings; osobny przełącznik wyłącza tylko to źródło. Ustawienia ML i istniejące archiwum pozostają zachowane przy migracji.
+
+Wymagany kontrakt: unit_of_measurement = kWh, forecast = lista datetime (początek pełnej godziny z offsetem UTC) i potential_kwh (liczba nieujemna), semantics potwierdzające Hardware potential behind the inverter, capped at its rated AC power, partial = false, unconverted_strings = [] oraz storage_strings = []. Ta krzywa reprezentuje potencjał AC za falownikiem, z limitem sprzętowym PV Strings, a nie gwarantowaną produkcję ani eksport. Zwykłe prognozy potencjału DC, prognozy nieprzeliczonych stringów i magazynu są odrzucane. Nie sumujemy osobnych prognoz stringów ani dwóch instalacji.
+
+Każda encja musi zawierać godziny wyłącznie właściwej lokalnej daty. Potwierdzenie HA last_reported albo last_updated musi być nie starsze niż 45 minut i nie późniejsze niż minuta w przyszłości. To czas potwierdzenia stanu encji, nie dowód nowego wydania modelu pogody. Obserwacja zapisuje osobno moment odczytu PV Lab i potwierdzenia encji. Nie przypisujemy PV Strings wymyślonej daty wydania pogody.
+
+Duplikaty, czas bez strefy, niepełna godzina, wartości ujemne, brak jednostki, niepotwierdzona pełna instalacja i przekroczenie limitu AC skonfigurowanego w PV Lab (z tolerancją 0,001 kWh na zaokrąglenie) dają brak danych z wyjaśnieniem. Nie obcinamy ponownie krzywej AC. Poprawny drugi dzień może być dostępny mimo problemu pierwszego; lista Sprawdź odczyt PV Strings pokazuje status każdej daty. Brak encji lub uczenie nie zatrzymuje aplikacji. Jeśli wersja PV Strings nie wystawia takiej krzywej, potrzebna jest diagnostyka integracji; nie przechodzimy po cichu na DC.
+
+### 44.2. Wykresy i oryginalna energia
+
+Porównanie prognoz i produkcji ma linię PV Strings — eksperyment AC z osobnym przełącznikiem widoczności. W kWh punkt oznacza oryginalną energię pełnej godziny; w W pokazuje jej średnią moc, nie chwilowy pomiar ani rzeczywistą prognozę kwadransową. Nie rozdzielamy tej krzywej na sztuczne kwadranse do uczenia lub sterowania. Znaczniki kwadransowe wykorzystywane do informacji o pokryciu doby określają tylko, że dana godzina została dostarczona.
+
+PV Strings pojawia się też w Laboratorium prognozy, tabeli Prognoza godzina po godzinie, Prognozy dostawców i w Prognoza a produkcja. W tabeli dostawców Oryginalna i Po samym limicie mają ten sam wynik: prognoza AC jest już ograniczona u źródła. Nie stosujemy dodatkowej sprawności, mapy zacienienia, kalibracji, pamięci korekt, bieżącej korekty ani śniegu PV Lab. Waga i wpływ na końcową prognozę, HA Energia, plany, uczenie głównego modelu oraz Auto wynoszą stale 0%. Ukrycie linii dotyczy tylko widoku.
+
+### 44.3. Uczciwa ocena wspólnego okresu
+
+Czy PV Lab poprawia wynik? oraz wykres Średni błąd na wspólnych godzinach pokazują trzy odrębne zestawienia: pełna dostępna historia bez eksperymentów, wspólny okres z ML oraz wspólny okres z PV Strings. Nowe źródło nie skraca pełnej historii innych dostawców i nie jest porównywane z ich błędem z innych miesięcy. Każdy zestaw używa identycznych godzin z rzeczywistym pomiarem i kompletem prognoz wszystkich jego członków. Brak jednego dostawcy wyklucza tę godzinę z całego zestawu. Okres, liczba dni i wspólnych godzin są widoczne.
+
+Wersje dostawców i PV Lab są przechwytywane razem z eksperymentem. Gdy nie ma oryginalnych wersji z tego momentu, wymagamy identycznego momentu zapisu raportu i eksperymentu; samo trafienie w ten sam dzień nie wystarcza. Stare prognozy nie są uzupełniane dzisiejszą krzywą. Zakończone godziny z różnymi momentami zapisu pozostają widoczne w tabeli, ale eksperyment nie dostaje za nie koloru ani wygranej. Zestawienie osobne może używać kompletu źródeł przechwyconych razem z eksperymentem, opisując tę wspólną podstawę.
+
+Oddzielnie oceniamy na jutro, według wspólnej godziny zamrożenia PV Lab (domyślnie 20:00 poprzedniego dnia), i bieżącą prognozę zapisaną przed początkiem każdej godziny. Nie porównujemy natywnego wskaźnika day-ahead PV Strings, zamrażanego według jego własnych zasad, ze wskaźnikiem PV Lab. To nasze zapisy ustalają porównywalną podstawę. Kolorowanie godzin nie dotyczy trwającej, niepełnej godziny.
+
+Główne zestawienie zachowuje ocenę ważoną: zawyżenie 100%, niedoszacowanie domyślnie 50%, z możliwością zmiany wagi. Zwykły MAE i WAPE pozostają opisane osobno; MAE na wykresie słupkowym nie jest kosztem. Błąd dobowy wymaga kompletu godzin produkcyjnych danej doby. Wstępna ocena wymaga minimum 14 dni i 100 wspólnych godzin; mała próba jest wyraźnie oznaczona i nie uzasadnia wniosku o przewadze. Laboratorium dodatkowo ocenia poprawę ≥2% i powtarzalność na całych dniach. Nawet potwierdzenie nie aktywuje wpływu. Krótka zimowa próba nie potwierdza skuteczności latem.
+
+### 44.4. Historia, retencja i diagnostyka
+
+Nowa sekcja pvStrings w forecast-lab.json zawiera ustawienia, stan odczytu i bieżącą znormalizowaną krzywą. Kompaktowe rekordy predictions.pvstrings są dopisywane do istniejących lab-day-RRRR-MM-DD.json: oryginalna energia AC, encja, czas potwierdzenia, moment zapisu eksperymentu, podstawa i rozdzielczość oraz wersja adaptera. Nie zapisujemy całego stanu HA, mapy zacienienia PV Strings ani kopii jego bazy SQLite. Pozostaje bezstratna kompresja dotychczasowych zapisów.
+
+Archiwum dni jest trwałe, ostatnie 92 dni są używane w bieżącym laboratorium, a podstawowe raporty godzinowe nadal mają swój ostatni 7-dniowy zakres. Nie dodajemy retencji usuwającej historię. Eksport kopii PV Lab obejmuje ustawienia i archiwum tego źródła. Ręczna zmiana wybranych encji oddziela ocenę nowej definicji źródła; stare rekordy pozostają w archiwum i eksporcie. Nie resetuje to modeli ani porównań ML i innych dostawców.
+
+Plik PVSTRINGS-DIAGNOSTICS.jinja w repozytorium należy wkleić do Home Assistant → Narzędzia deweloperskie → Szablony. Zwraca listę encji PV Strings, jednostki, stany oraz krzywe z opisem podstawy i kompletności. Jest wyłącznie odczytem. Wynik wystarczy przesłać razem z numerem zainstalowanej wersji PV Strings. Nie potrzeba tokenów, całej bazy HA ani bazy SQLite PV Strings. Nie zaznaczaj równocześnie PV Strings i PV Lab jako sumowanych źródeł prognozy tego samego licznika w panelu Energia.

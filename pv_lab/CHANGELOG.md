@@ -1,3 +1,11 @@
+# 0.15.5
+
+- PV Strings jako eksperyment AC: odczyt godzinowych krzywych całej instalacji na dziś i jutro, bez wpływu na prognozę końcową, Energię, planowanie, uczenie głównego modelu i Auto. Oryginalny wynik AC nie jest ponownie kalibrowany, ograniczany ani korygowany przez śnieg PV Lab.
+- Automatyczne rozpoznanie jednoznacznych encji AC oraz osobny wybór encji w ustawieniach Laboratorium prognozy. Sprawdzenie jednostek, podstawy AC, pełnej instalacji, świeżości, dat i zgodności limitu. Braki, potencjał DC i prognozy magazynu nie są zerami ani prognozą AC całego domu.
+- Linia PV Strings i przełącznik widoczności na wykresie porównań, kolumna godzinowa i wiersz dostawcy. Osobne zestawienia wspólnego okresu PV Strings z PV Lab i dostawcami; pełna historia oraz zestawienie ML pozostają osobne. Każde źródło ma identyczne godziny i wersję dostępną w momencie zapisu eksperymentu. Mała próba nie jest dowodem przewagi.
+- Trwałe kompaktowe zapisy prognoz przed początkiem godziny, osobno bieżące i na jutro według tej samej godziny zamrożenia co PV Lab. Brak uzupełniania prognoz po fakcie. Eksport obejmuje te dane. Dotychczasowa historia, ustawienia, model i retencja są zachowane.
+- PVSTRINGS-DIAGNOSTICS.jinja: szablon odczytu encji i atrybutów do Narzędzi deweloperskich HA; nie zmienia konfiguracji ani urządzeń.
+
 # 0.15.4
 
 - Czytelne podsumowanie dni w Przeglądzie i Prognozach: PV, dom z zatwierdzonymi cyklami, nadwyżka oraz zakres źródeł. Dziś wartości dotyczą okresu od teraz; produkcja już zmierzona i przewidywana suma dnia są opisane osobno. Trzy karty na początku, pozostałe dni po rozwinięciu.

@@ -1,0 +1,28 @@
+{# Home Assistant > Narzędzia deweloperskie > Szablony. Tylko odczyt. #}
+{% set ids = integration_entities('pvstrings') | list %}
+{% set ns = namespace(entities=[], curves=[]) %}
+{% for s in expand(ids) %}
+  {% set a = s.attributes %}
+  {% set ns.entities = ns.entities + [{
+    'entity_id': s.entity_id,
+    'name': a.get('friendly_name'),
+    'state': s.state,
+    'unit': a.get('unit_of_measurement'),
+    'last_updated': s.last_updated.isoformat()
+  }] %}
+  {% if a.get('forecast') is not none and a.get('semantics') is not none %}
+    {% set ns.curves = ns.curves + [{
+      'entity_id': s.entity_id,
+      'name': a.get('friendly_name'),
+      'state': s.state,
+      'unit': a.get('unit_of_measurement'),
+      'last_updated': s.last_updated.isoformat(),
+      'semantics': a.get('semantics'),
+      'partial': a.get('partial'),
+      'unconverted_strings': a.get('unconverted_strings'),
+      'storage_strings': a.get('storage_strings'),
+      'forecast': a.get('forecast')
+    }] %}
+  {% endif %}
+{% endfor %}
+{{ {'generated_at': now().isoformat(), 'entities': ns.entities, 'ac_candidates': ns.curves} | to_json(pretty_print=True) }}

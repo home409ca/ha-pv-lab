@@ -2,7 +2,7 @@ export const modelMethods=[['ecmwf_ifs025','ECMWF IFS','#eaa169'],['ncep_gfs_glo
 import {comparisonCohorts} from './report-summary.js';
 // Display-only: no provider registration, forecast weights, planner or Auto dependencies.
 const H=3600000;
-export const labMethods=[['ml','ML — eksperyment','#f28bc4'],['weather','Model pogody — eksperyment','#e9d16f'],['nowcast','Korekta bieżąca — eksperyment','#66bfb0'],['band','Przedział niepewności — mediana','#c5a57c'],['memory','Pamięć korekt — eksperyment','#ff9f80'],...modelMethods];
+export const labMethods=[['ml','ML — eksperyment','#f28bc4'],['pvstrings','PV Strings — eksperyment AC','#52c9e8'],['weather','Model pogody — eksperyment','#e9d16f'],['nowcast','Korekta bieżąca — eksperyment','#66bfb0'],['band','Przedział niepewności — mediana','#c5a57c'],['memory','Pamięć korekt — eksperyment','#ff9f80'],...modelMethods];
 export function labRecords(lab,mode,from='',to='9999'){
  const unique=new Map();for(const r of lab?.comparison||[]){if(r.mode!==mode||r.date<from||r.date>to||!Number.isFinite(r.start)||!Number.isFinite(r.issuedAt)||r.issuedAt>=r.start)continue;const key=r.start,old=unique.get(key);if(!old||r.issuedAt>old.issuedAt)unique.set(key,r);}
  return [...unique.values()].sort((a,b)=>a.start-b.start);
@@ -17,6 +17,7 @@ export function labLegend(visibility,esc,attribute='data-curve'){
 export function labAvailability(lab,method,n,models=null){
  if(n)return method==='band'?'Mediana = PV Lab; ten wariant służy ocenie szerokości zakresu.':'Oryginalne prognozy i późniejszy pomiar na tych samych godzinach.';
  if(lab?.enabled===false)return 'Zbieranie eksperymentów jest wyłączone.';
+ if(method==='pvstrings')return lab?.pvStrings?.source?.reason||'Potrzebna wcześniejsza prognoza AC PV Strings i późniejszy pomiar tej samej godziny.';
  if(method==='ml')return 'Brak wcześniejszej krzywej ML i późniejszego pomiaru dla wspólnej godziny.';
  if(method==='weather')return 'Potrzebna zapisana prognoza zachmurzenia i minimum 20 zgodnych godzin z 7 dni w podobnych warunkach, porze i wyprzedzeniu.';
  if(method==='nowcast')return 'Potrzebne co najmniej 2 poprawne zakończone godziny z ostatnich 4 godzin; wariant dotyczy tylko najbliższych 6 godzin dzisiejszego dnia.';
@@ -34,16 +35,17 @@ export function renderLabReport(d,h,mode,from,to){
 }
 
 export const sameForecastIssue=(report,experiment)=>Number.isFinite(report?.at)&&report.at===experiment?.issuedAt;
-export function mlSharedHours(d,mode,from='',to='9999'){
+export function mlSharedHours(d,mode,from='',to='9999'){return experimentSharedHours(d,'ml',mode,from,to);}
+export function experimentSharedHours(d,method,mode,from='',to='9999'){
  const ml=new Map(labRecords(d.forecastLab,mode,from,to).map(r=>[r.start,r]));
  return (d.reports?.hours||[]).flatMap(r=>{
-  const experiment=ml.get(r.start);if(r.mode!==mode||r.date<from||r.date>to||!Number.isFinite(r.actualKWh)||r.actualKWh<0||!Number.isFinite(experiment?.predictions?.ml?.p50))return [];
-  const ids=[...new Set(experiment.providers||r.providers||[])].filter(id=>id!=='pv_lab'&&id!=='ml'),captured=experiment.providerPredictions;
+  const experiment=ml.get(r.start);if(r.mode!==mode||r.date<from||r.date>to||!Number.isFinite(r.actualKWh)||r.actualKWh<0||!Number.isFinite(experiment?.predictions?.[method]?.p50))return [];
+  const ids=[...new Set(experiment.providers||r.providers||[])].filter(id=>id!=='pv_lab'&&id!=='ml'&&id!=='pvstrings'),captured=experiment.providerPredictions;
   // Legacy target-hour equality alone does not establish a common forecast issuance.
   if(!captured&&(!sameForecastIssue(r,experiment)))return [];
-  const predictions={...(captured||r.predictions),pv_lab:experiment.baseline,ml:experiment.predictions.ml.p50};
-  if(!['pv_lab','ml',...ids].every(id=>Number.isFinite(predictions[id])&&predictions[id]>=0))return [];
-  return [{...r,at:experiment.issuedAt,issued:{...experiment.providerIssued,pv_lab:experiment.issuedAt,ml:experiment.predictions.ml.sourceAt??experiment.issuedAt},providers:[...ids,'ml'],predictions}];
+  const predictions={...(captured||r.predictions),pv_lab:experiment.baseline,[method]:experiment.predictions[method].p50};
+  if(!['pv_lab',method,...ids].every(id=>Number.isFinite(predictions[id])&&predictions[id]>=0))return [];
+  return [{...r,at:experiment.issuedAt,issued:{...experiment.providerIssued,pv_lab:experiment.issuedAt,[method]:experiment.predictions[method].sourceAt??experiment.issuedAt},providers:[...ids,method],predictions}];
  });
 }
 export function mlCohortStatus(d,mode,from='',to='9999'){
@@ -59,5 +61,6 @@ export function mlSharedCohorts(d,mode,from,to,underWeight=.5){
 // established providers' sample. All members of each sample share every hour.
 export function forecastErrorGroups(d,mode,from,to){
  const ids=['pv_lab',...(d.config?.providers||[]).filter(p=>p.enabled).map(p=>p.id)],base=(d.reports?.hours||[]).filter(r=>r.mode===mode&&r.date>=from&&r.date<=to&&Number.isFinite(r.actualKWh)&&ids.every(id=>Number.isFinite(r.predictions?.[id]))),ml=mlSharedHours(d,mode,from,to).filter(r=>ids.every(id=>Number.isFinite(r.predictions?.[id])));
- return [[false,base,ids],[true,ml,[...ids,'ml']]].map(([withML,rows,members])=>{const dates=[...new Set(rows.map(r=>r.date))].sort();return {withML,from:dates[0]||null,to:dates.at(-1)||null,days:dates.length,hours:rows.length,scores:members.map(id=>({id,n:rows.length,mae:rows.length?rows.reduce((n,r)=>n+Math.abs(r.actualKWh-r.predictions[id]),0)/rows.length:null})).filter(s=>s.n).sort((a,b)=>a.mae-b.mae)};});
+ const ps=experimentSharedHours(d,'pvstrings',mode,from,to).filter(r=>ids.every(id=>Number.isFinite(r.predictions?.[id])));
+ return [[false,base,ids,null],[true,ml,[...ids,'ml'],'ml'],[false,ps,[...ids,'pvstrings'],'pvstrings']].map(([withML,rows,members,experiment])=>{const dates=[...new Set(rows.map(r=>r.date))].sort();return {withML,experiment,from:dates[0]||null,to:dates.at(-1)||null,days:dates.length,hours:rows.length,scores:members.map(id=>({id,n:rows.length,mae:rows.length?rows.reduce((n,r)=>n+Math.abs(r.actualKWh-r.predictions[id]),0)/rows.length:null})).filter(s=>s.n).sort((a,b)=>a.mae-b.mae)};});
 }

@@ -19,7 +19,7 @@ test('adding short ML history preserves the six-day provider sample and scores e
  const d=fixture(),before=JSON.stringify(d),groups=forecastErrorGroups(d,'rolling','2026-11-01','2026-11-30');
  assert.equal(groups[0].days,6);assert.equal(groups[0].hours,6);assert.equal(groups[1].days,2);assert.equal(groups[1].hours,2);assert.equal(groups[1].from,'2026-11-28');assert.equal(groups[1].to,'2026-11-29');
  assert.ok(groups[0].scores.every(s=>s.n===6));assert.ok(groups[1].scores.every(s=>s.n===2));assert.ok(Math.abs(groups[0].scores.find(s=>s.id==='pv_lab').mae-.55)<1e-9);assert.ok(Math.abs(groups[1].scores.find(s=>s.id==='pv_lab').mae-.1)<1e-9);assert.equal(JSON.stringify(d),before);
- const h={card:(a,b,c)=>a+b+c,esc:String,n:v=>Number.isFinite(v)?v.toFixed(3):'—',name:String},html=comparisonOverview(d,h,'2026-11-01','2026-11-30');assert.match(html,/Bez ML — pełna dostępna historia/);assert.match(html,/2026-11-24 – 2026-11-29 · 6 dni/);assert.match(html,/2026-11-28 – 2026-11-29 · 2 dni/);assert.doesNotMatch(html,/<summary>Pełna dostępna historia bez ML/);
+ const h={card:(a,b,c)=>a+b+c,esc:String,n:v=>Number.isFinite(v)?v.toFixed(3):'—',name:String},html=comparisonOverview(d,h,'2026-11-01','2026-11-30');assert.match(html,/Bez źródeł eksperymentalnych — pełna dostępna historia/);assert.match(html,/2026-11-24 – 2026-11-29 · 6 dni/);assert.match(html,/2026-11-28 – 2026-11-29 · 2 dni/);assert.doesNotMatch(html,/<summary>Pełna dostępna historia bez ML/);
 });
 test('missing actuals, later-issued ML and a different forecast horizon cannot leak into the common sample',()=>{
  const d=fixture();d.forecastLab.comparison[0].issuedAt=d.forecastLab.comparison[0].start;d.reports.hours.at(-1).actualKWh=null;
