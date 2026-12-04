@@ -7,7 +7,7 @@ export class HA {
     const res=await fetch(this.base+path,{method:body===undefined?'GET':'POST',headers:{Authorization:`Bearer ${this.token}`,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
     if(!res.ok)throw new Error(`Home Assistant: HTTP ${res.status} (${path.split('?')[0]}).`);
     const txt=await res.text();try{return JSON.parse(txt);}catch{return txt;}}
-  async states(c){
+  async states(c,measurementIds=[]){
     const result=await this.request('/states');if(!Array.isArray(result)||result.some(s=>!s||typeof s.entity_id!=='string'))throw new Error('Home Assistant nie zwrócił poprawnej listy encji.');const states=new Map(result.map(s=>[s.entity_id,s]));
     if(c){
       const id=c.entities.status;
@@ -29,6 +29,13 @@ export class HA {
         }catch{states.set(id,{entity_id:id,state:'unavailable'});}
       }));
     }
+    const ids=[...new Set(measurementIds)].filter(id=>/^[a-z_]+\.[a-z0-9_]+$/.test(id)).slice(0,32);
+    if(ids.length){try{
+      const template=`{% set ns = namespace(rows=[]) %}{% for id in ${JSON.stringify(ids)} %}{% set s = states[id] %}{% if s is defined and s is not none %}{% set ns.rows = ns.rows + [{'entity_id': id, 'state': s.state, 'reported': as_timestamp(s.last_reported if s.last_reported is defined else s.last_updated, none), 'unit': s.attributes.get('unit_of_measurement')}] %}{% else %}{% set ns.rows = ns.rows + [{'entity_id': id, 'state': 'unavailable', 'reported': none, 'unit': none}] %}{% endif %}{% endfor %}{{ ns.rows | to_json }}`;
+      let rows=await this.request('/template',{template});if(typeof rows==='string')rows=JSON.parse(rows);
+      if(!Array.isArray(rows)||rows.length!==ids.length||new Set(rows.map(r=>r.entity_id)).size!==ids.length||rows.some(r=>!ids.includes(r.entity_id)||typeof r.state!=='string'||r.reported!==null&&!Number.isFinite(r.reported)))throw new Error('Niepoprawne czasy pomiarów.');
+      for(const row of rows)states.set(row.entity_id,{...states.get(row.entity_id),entity_id:row.entity_id,state:row.state,attributes:{...states.get(row.entity_id)?.attributes,unit_of_measurement:row.unit},last_reported:Number.isFinite(row.reported)?new Date(row.reported*1000).toISOString():null,last_updated:null,measurementTimeVerified:true});
+    }catch{for(const id of ids){const s=states.get(id);if(s)states.set(id,{...s,last_reported:null,last_updated:null,measurementTimeVerified:false});}}}
     return states;
   }
   async websocket(command){if(!this.connected)throw new Error('Brak połączenia z HA.');const url=process.env.SUPERVISOR_TOKEN?'ws://supervisor/core/websocket':this.base.replace(/^http/,'ws')+'/websocket';

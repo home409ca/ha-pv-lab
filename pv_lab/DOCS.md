@@ -1,8 +1,8 @@
 # PV Lab — pełna instrukcja użytkownika
 
-<!-- pv-lab-manual-version: 0.15.0 -->
+<!-- pv-lab-manual-version: 0.15.1 -->
 
-**Wersja aplikacji i instrukcji: 0.15.0.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
+**Wersja aplikacji i instrukcji: 0.15.1.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
 
 ## 1. Cel i zasada działania
 
@@ -736,6 +736,7 @@ title: Moje urządzenia
 show_header: true
 max_plans: 3
 show_energy_bar: true
+show_pv_surplus: true
 show_details: true
 show_program_variants: true
 show_program_in_device: true
@@ -752,7 +753,8 @@ program_variants_position: details
 | `title` | `Zaplanuj uruchomienie` | Dowolna nazwa. `title: ""` ukrywa nagłówek. |
 | `show_header` | `true` | `false` ukrywa nagłówek, zachowując wpisaną nazwę w konfiguracji. |
 | `max_plans` | `3` | Liczba głównych propozycji na karcie: 1, 2 lub 3, przed usunięciem duplikatów. Nazwane porównania są dodatkowe. Domyślnie widoczny jest jeden, pozostałe rozwija strzałka. |
-| `show_energy_bar` | `true` | `false` ukrywa pasek i procenty PV/bilans–sieć. |
+| `show_energy_bar` | `true` | `false` ukrywa pasek, procenty i towarzyszący im zapas PV. |
+| `show_pv_surplus` | `true` | Pokazuje Zapas PV w kWh między procentami. `false` ukrywa tę wartość bez zmiany wyboru planu. |
 | `show_details` | `true` | `false` ukrywa przycisk `?` oraz szczegóły. Zatwierdzenie pozostaje dostępne. |
 | `entry_id` | automatycznie | Identyfikator integracji przy kilku instalacjach; dotychczasowe działanie pozostaje. |
 
@@ -935,6 +937,7 @@ max_plans: 3
 show_reference_plans: true
 
 show_energy_bar: true
+show_pv_surplus: true
 show_details: true
 show_program_variants: true
 show_program_in_device: true
@@ -1058,9 +1061,9 @@ Zatwierdzone wcześniej harmonogramy są zachowane. Nowa obserwacja nie wymyśla
 
 ### Czy plan faktycznie się opłacił?
 
-W Planowanie zużycia → Zapisane plany i weryfikacja pojawiają się również automatyczne plany. Potwierdzone mocą wykonanie łączy zapis planu z rzeczywistymi czasami, zachowując osobno pierwotne godziny. Po zamknięciu ostatniego okresu bilansowania aplikacja próbuje odczytać historię HA i porównać koszt prognozowany z kosztem odtworzonym z mocy domu, PV i urządzeń. Próbę z brakami ponawia najwyżej co 15 minut przez okres dostępności krótkiej historii (automatycznie do 14 dni od wykonania). Ręczny przycisk „Porównaj z pomiarami HA” pozostaje dostępny także dla starszych planów. Starszych niepotwierdzonych wykonań nie oznaczamy jako poprawne automatycznie.
+W Planowanie zużycia → Zapisane plany i weryfikacja pojawiają się również automatyczne plany. Potwierdzone mocą wykonanie łączy zapis planu z rzeczywistymi czasami, zachowując osobno pierwotne godziny. Po zamknięciu ostatniego okresu bilansowania aplikacja porównuje koszt prognozowany z kosztem pomiarowym. Dla bilansu godzinowego preferuje przyrosty liczników importu/eksportu i zmierzoną moc urządzeń. Dla innych okresów lub przy braku tej metody pozostaje wymagająca kompletnych danych metoda mocy domu, PV i urządzeń. Szczegóły metody, źródła i braków: rozdział 40. Próbę z brakami ponawia najwyżej co 15 minut przez okres dostępności krótkiej historii (automatycznie do 14 dni od wykonania). Ręczny przycisk „Porównaj z pomiarami HA” pozostaje dostępny także dla starszych planów. Starszych niepotwierdzonych wykonań nie oznaczamy jako poprawne automatycznie.
 
-Pokazujemy przewidywany i zmierzony dodatkowy zakup, koszt, energię urządzeń oraz PV podczas ich pracy. Dla kilku równoległych urządzeń produkcja PV jest liczona raz, jako wspólny okres pracy. Koszt jest różnicą domu z cyklami i bez ich zmierzonego poboru przy tych samych zamrożonych stawkach i zasadach bilansowania. To szacunkowy koszt z historii mocy, nie rachunek z liczników OSD ani rozliczenie faktury. Nie dodajemy dwa razy domu, salda lub utraconego eksportu. Weryfikacja wymaga kompletnych pomiarów; braki nie są zerami.
+Pokazujemy przewidywany i zmierzony dodatkowy zakup, koszt, energię urządzeń oraz PV podczas ich pracy. Dla kilku równoległych urządzeń produkcja PV jest liczona raz, jako wspólny okres pracy. Koszt jest różnicą domu z cyklami i bez ich zmierzonego poboru przy tych samych zamrożonych stawkach i zasadach bilansowania. To odtworzony dodatkowy koszt cykli ze statystyk energii lub historii mocy przy zapisanych stawkach, nie pełna faktura ani pozycja rozliczeniowa OSD. Przy metodzie godzinowej brak samej krzywej PV nie blokuje kosztu z poprawnych liczników sieci, ale pomiar PV pozostaje brakiem. Nie dodajemy dwa razy domu, salda lub utraconego eksportu. Weryfikacja wymaga kompletnych pomiarów; braki nie są zerami.
 
 Porównanie po fakcie przesuwa ten sam zestaw zmierzonych cykli co 15 minut w już zakończonych, dostępnych okresach zakresu analizy. Zachowuje ich wzajemne przesunięcia, programy i ograniczenia; nie jest globalnym przeszukaniem wszystkich możliwych kombinacji. Odtwarza bazę domu po usunięciu zmierzonego poboru tych cykli, używa rzeczywistej PV i zamrożonych cen. Pokazuje najlepszy sprawdzony start, jego szacowany koszt i różnicę względem wykonania. To analiza z wiedzą o pogodzie po fakcie, nie dowód błędnej decyzji na podstawie wcześniejszej prognozy. Zakłada niezmienione pozostałe zużycie i PV; nie modeluje wpływu przesunięcia urządzeń na napięcie sieci ani temperaturę/program. Dostępny odcinek wcześniejszych danych jest ograniczony do 48 h przed wykonaniem, a przyszłych nie dopisujemy prognozą.
 
@@ -1207,7 +1210,7 @@ Wariant krótkoterminowy wymaga co najmniej dwóch poprawnie zmierzonych, już z
 
 Diagnostyka połaci porównuje zmierzoną energię DC każdej połaci z modelem odniesienia, przy podobnej pogodzie i położeniu Słońca. Potrzebuje co najmniej 14 wcześniejszych dni i 10 porównywalnych godzin. Sygnalizuje jednostronny spadek, gdy przez dwa ostatnie dni występują co najmniej dwie takie obserwacje na dzień, poziom jednej połaci spada poniżej 70% odniesienia, a druga pozostaje na co najmniej 80%. Wspólny spadek obu połaci nie jest automatycznie uznawany za problem jednej. To sygnał do sprawdzenia, nie rozpoznanie przyczyny ani korekta prognozy AC. Luki, nieprawidłowy status i problemy napięcia są wyłączane z uczenia.
 
-Model temperatury uczy się różnicy między oczyszczoną bazą domu a jej prognozą: osobno wpływu chłodu poniżej 15°C i ciepła powyżej 22°C. Wymaga 100 poprawnych godzin z 14 dni w zgodnej konfiguracji. Starsze obserwacje z 90 dni tracą wagę z połowicznym czasem 21 dni. Baza rzeczywista jest zapisywana tylko przy świeżych pomiarach domu i wszystkich odejmowanych urządzeń; luka dłuższa niż dopuszczona w jakości pomiarów nie jest wypełniana zerem. Prognoza temperatury musi być znana w momencie wydania wariantu. Nowe uruchomienia urządzeń nie są ponownie dodawane do modelu bazy. Wynik jest oceniany w laboratorium, nie zmienia planera.
+Model temperatury uczy się różnicy między oczyszczoną bazą domu a jej prognozą: osobno wpływu chłodu poniżej 15°C i ciepła powyżej 22°C. Wymaga 100 poprawnych godzin z 14 dni w zgodnej konfiguracji. Starsze obserwacje z 90 dni tracą wagę z połowicznym czasem 21 dni. Baza rzeczywista pochodzi ze świeżych pomiarów domu i odejmowanych urządzeń lub z zamkniętych, kompletnych statystyk energii w identycznej zapisanej definicji pomiaru (rozdział 40). Luka nie jest wypełniana zerem; późniejszy odczyt ma osobny czas poznania i nie może wejść do wcześniejszego treningu. Prognoza temperatury musi być znana w momencie wydania wariantu. Nowe uruchomienia urządzeń nie są ponownie dodawane do modelu bazy. Wynik jest oceniany w laboratorium, nie zmienia planera.
 
 ### 27.6. Przechowywanie i uruchomienie
 
@@ -1670,3 +1673,38 @@ Ocenie podlegają tylko włączone główne źródła prognoz. Potrzeba przyszł
 Wyłączone lub uczące się ML, pamięć i modele eksperymentalne nie pogarszają automatycznie kondycji instalacji. Główne źródła nie są zastępowane eksperymentami. Karta czyta istniejące dane przy odświeżaniu Przeglądu: nie dodaje zapytań do HA, nie tworzy archiwum kondycji, nie usuwa danych i nie zmienia ustawień. Wpływ na końcową prognozę, Energię, planowanie, koszty, wagi i Auto wynosi 0%. Zalecenia prowadzą do istniejących ekranów, bez poleceń włączenia lub wyłączenia.
 
 Wszystkie trzy uzgodnione etapy zostały wdrożone: mapa dostępnej energii i niepewność, diagnostyka strat/pamięć/eksperymenty oraz karta kondycji. Nowe warianty etapu 2 pozostają w obserwacji, dopóki rzeczywiste oceny nie uzasadnią osobnego dopuszczenia ich wpływu.
+
+
+## 40. Rozliczenie wykonań, pomiary do uczenia i zapas PV (0.15.1)
+
+### 40.1. Rzeczywisty koszt wykonanych cykli
+
+W Planowanie zużycia → Zapisane plany i weryfikacja podsumowanie zapisuje koszt prognozowany, a po udanym odczycie również pomiarowy. Rozwinięcie pokazuje trzy kafelki: Rzeczywisty koszt cykli, Koszt prognozowany i Różnica pomiar minus prognoza, oraz tabelę energii i PV. Dodatnia różnica oznacza drożej, ujemna taniej. To koszt dodatkowy wszystkich wykonanych cykli razem po bilansowaniu, nie koszt całego domu ani pełna faktura.
+
+Dla bilansu godzinowego aplikacja preferuje przyrosty change liczników importu i eksportu z zamkniętych godzin. API statystyk odczytuje energię w kWh. Moc urządzenia W/kW z Recordera jest całkowana tylko podczas jego faktycznej pracy; nigdy nie używamy zaplanowanego profilu jako pomiaru. Wspólny import netto to import minus eksport. Koszt cykli = koszt(net) minus koszt(net minus energia cykli), przy stawkach i zasadach eksportu zapisanych w planie. Dzięki temu asynchroniczne skoki chwilowej mocy urządzenia, PV i sieci nie unieważniają całej godziny, gdy liczniki energii są poprawne. Ta metoda nie wymaga działającej dawnej encji mocy domu. Gdy w środku godziny zmieniają się stawki, pozostaje metoda szczegółowych mocy; nie stosujemy jednej ceny do całej takiej godziny.
+
+Nowe plany zachowują powiązania liczników PV/importu/eksportu i urządzeń. Starszy zapis bez tych pól może skorzystać z obecnych potwierdzonych powiązań tylko przy zgodnej encji mocy PV; opis metody wyraźnie wskazuje tę podstawę. Nie zmieniamy historycznego cennika i ustawień. Gdy użytkownik zmienił liczniki lub sposób ich znaczenia, trzeba sprawdzić te powiązania przed interpretacją starszego kosztu.
+
+Wymagamy pełnego przebiegu mocy danego cyklu, poprawnych nieujemnych przyrostów sieci oraz spójności energii urządzeń z energią całego domu, jeśli jest dostępny licznik PV. Brak statystyki wskazuje konkretną encję i godzinę; brak mocy wskazuje jej pokrycie. Brak danych nie jest kosztem zero. Automatyczna próba ponawia odczyt najwyżej co 15 minut, do 14 dni po wykonaniu; ręczne Porównaj z pomiarami HA pozostaje dostępne. Nie oznaczamy starych niepotwierdzonych planów jako wykonane.
+
+Pomiar PV porównujemy w pierwotnie zapisanym wspólnym oknie planu, licząc nakładające się cykle tylko raz. Przy przesunięciu lub innym czasie rzeczywistej pracy okno PV i czasy wykonania są opisane osobno; nie udajemy, że stare prognozy zostały wydane ponownie. Brak pełnej krzywej PV nie blokuje poprawnego kosztu godzinowego z liczników; w kolumnie PV pozostaje kreska. Brak danych do kontrfaktycznego sprawdzenia innych godzin również nie blokuje kosztu faktycznego wykonania. Porównanie po fakcie nie dowodzi, że wcześniej dało się przewidzieć inną pogodę.
+
+### 40.2. Zachowywanie pomiarów wykonania
+
+Przy odczytach HA nowy lub istniejący zapis planu zachowuje mały zestaw świeżych mocy PV, domu/sieci i urządzeń, maksymalnie jeden punkt na minutę, tylko wokół dotkniętych godzin pracy. Punkty są częścią optimizer-history.json i kopii. Nie kasują ustawień, profili ani wcześniejszej historii i nie tworzą drugiego pełnego archiwum wszystkich stanów HA. Recorder ma pierwszeństwo, lokalne punkty wypełniają tylko brakujące odcinki; luka między lokalnymi punktami dłuższa niż 3 minuty nie jest przenoszona bezterminowo. Nie odtwarzamy danych, których wcześniej nie zapisano. Zakończony wynik rozliczenia pozostaje w historii także po wygaśnięciu Recordera.
+
+### 40.3. Świeżość i oczyszczona baza domu do uczenia
+
+Dodatkowy zbiorczy odczyt szablonu HA pobiera rzeczywiste last_reported (lub dostępne last_updated) mocy PV, sieci, domu, odejmowanych urządzeń i switchy. Czas otrzymania odpowiedzi nie jest podstawiany jako czas pomiaru. Niezmienna wartość ze świeżym zgłoszeniem jest poprawnym pomiarem. Nieprawidłowa odpowiedź nie potwierdza świeżości. Świeży switch off może potwierdzić zerową moc swojego odbiornika; sam stary stan off nie odmładza czujnika.
+
+Co 30 minut uzupełniamy z zamkniętych statystyk ostatnie 48 godzin oczyszczonej bazy: produkcja PV + import − eksport − energie wszystkich odejmowanych urządzeń. Korzystamy z istniejącej metody importu i jej potwierdzeń liczników; brak danych lub istotna niespójność odrzuca godzinę. Dane dołączają do optimizer-load.json bez usuwania wcześniejszych godzin i kwadransów. Ustawienie wybranego źródła bazy pozostaje zachowane. Status podaje liczbę odczytanych godzin i błąd aktualizacji.
+
+Nowe obserwacje laboratorium zachowują pełny klucz definicji oczyszczonego pomiaru. Jeśli całkowanie świeżej mocy nie dało pełnej godziny, zgodne statystyki mogą później uzupełnić brak actualBase. Zapisujemy osobny baseSettledAt i źródło; model temperatury domu nie użyje etykiety wcześniej, niż została poznana. Nie zmieniamy zapisanej prognozy, jej p50 ani czasu wydania. Dawne etykiety bez pełnego klucza liczników nie są automatycznie wymyślane z aktualnych powiązań. W Laboratorium a produkcja widoczna jest liczba godzin oczyszczonej bazy z pomiaru.
+
+Nie poluzowano bramek uczenia PV dotyczących jakości napięcia/statusu ani zasad Auto. Nowe dane bazy mogą ulepszać profil zużycia, ale modele laboratoryjne nadal mają 0% udziału w końcowej prognozie i Auto. Sam odczyt brakujących danych nie potwierdza jeszcze przewagi eksperymentu.
+
+### 40.4. Zapas PV na karcie HA
+
+Pod paskiem udziału PV/bilansu i zakupu widoczny jest Zapas PV w kWh. To ta sama prognozowana nadwyżka po domu i urządzeniach w okresach pracy planu, którą podaje PV Lab, a nie cała pozostała produkcja do końca dnia. Poprawne zero jest pokazywane; brak liczby pozostaje kreską. Parametr show_pv_surplus: true jest domyślny; false ukrywa zapas. show_energy_bar: false ukrywa cały pasek i jego opisy.
+
+Większa nadwyżka energii daje większy margines energetyczny przy porównywalnych warunkach, ale nie jest procentem ufności, zapasem mocy W ani gwarancją pokrycia chwil grzania. Warto sprawdzić koszt przy gorszej pogodzie i minimalny zapas mocy w szczegółach ?. Samo pokazanie zapasu nie zmienia kolejności planów, zatwierdzonego terminu ani sterowania.

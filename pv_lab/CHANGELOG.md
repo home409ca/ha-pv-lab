@@ -1,3 +1,12 @@
+# 0.15.1
+
+- Rozliczenie wykonanych planów: zamknięte godziny liczników energii sieci oraz zmierzony przebieg urządzeń. Brak lub opóźnienie starej encji domu nie unieważnia kosztu z poprawnych liczników.
+- Rzeczywisty i prognozowany koszt, różnica, energia urządzeń i PV oraz konkretne brakujące encje/godziny w zapisanych planach. Niepełny pomiar PV lub porównanie innych godzin nie zastępują kosztu zerem.
+- Czas zgłoszenia pomiarów HA odczytywany zbiorczo; świeży, niezmienny stan i świeżo potwierdzone wyłączenie switcha nie są traktowane jak luka.
+- Pomiary wykonania zachowywane w historii planu. Oczyszczona baza domu uzupełniana co 30 minut z zamkniętych statystyk 48 godzin i używana do uczenia wyłącznie w zgodnej definicji, po ich faktycznym poznaniu.
+- Karta HA pokazuje zapas PV w kWh obok procentów energii. Parametr show_pv_surplus (domyślnie true) pozwala go ukryć; zapas energii nie jest gwarancją chwilowej mocy.
+- Historia, ustawienia, ceny zapisanych planów i dotychczasowe prognozy pozostają zachowane; reguły sterowania Auto i udział eksperymentów nie są zmieniane.
+
 # 0.15.0
 
 - Karta kondycji instalacji w Przeglądzie: proste podsumowanie, priorytety do sprawdzenia i sześć rozwijanych obszarów z danymi, wyjaśnieniem i odnośnikiem.

@@ -80,3 +80,5 @@ test('card moves equal-cost all-grid cheap start first, but preserves already ap
  const rows=visibleCardPlans(state,3,0);assert.equal(rows[0].id,'cheap');assert.equal(rows[1].id,'normal');
  assert.equal(visibleCardPlans({...state,approved:true,approvedId:'normal'},3,0)[0].id,'normal');
 });
+
+test('PV reserve is shown by default and may be hidden without changing forecast inputs',()=>{assert.equal(cardOptions().show_pv_surplus,true);assert.equal(cardOptions({show_pv_surplus:false}).show_pv_surplus,false);assert.throws(()=>cardOptions({show_pv_surplus:0}));});
