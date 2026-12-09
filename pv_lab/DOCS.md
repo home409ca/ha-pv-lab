@@ -1,8 +1,8 @@
 # PV Lab — pełna instrukcja użytkownika
 
-<!-- pv-lab-manual-version: 0.15.6 -->
+<!-- pv-lab-manual-version: 0.15.7 -->
 
-**Wersja aplikacji i instrukcji: 0.15.6.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
+**Wersja aplikacji i instrukcji: 0.15.7.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
 
 ## 1. Cel i zasada działania
 
@@ -1802,7 +1802,7 @@ W szczegółowym porównaniu wybranego zakresu błąd sumy dobowej liczymy z fak
 Nie modyfikujemy dawnych prognoz ani ustawień retencji, taryf, planów i profili urządzeń. Dawne model.scores, commonScores i archiwalne podsumowania pozostają zachowane; nowa kwalifikacja obowiązuje kolejne sprawdzane przedziały. Do ukończenia pozostaje czytelniejsze podsumowanie dni: produkcja, zużycie domu, dostępna nadwyżka, niepewność i wynik rzeczywisty w jednym widoku.
 
 
-## 43. Energia dzień po dniu (0.15.6)
+## 43. Energia dzień po dniu (0.15.7)
 
 ### 43.1. Ten sam okres dla PV, domu i nadwyżki
 
@@ -1915,3 +1915,29 @@ Nie przesuwamy czerwonej kłódki Stałe godziny ani cyklu już rozpoczętego, w
 Planowanie zużycia → Historia decyzji Auto i Wykonanie w Home Assistant pokazują ostatnią kontrolę: rzeczywiste i oczekiwane kWh, procent wykonania, liczbę minut pokrycia oraz powód zastosowania lub braku ograniczenia. W auto-decisions-RRRR-MM-DD.jsonl i dashboard-plan.json ostatnia kontrola zawiera productionGuard, a pole preflight rozróżnia kontrolę przedstartową od zwykłej. Zapisujemy metadane i sumy, bez kopii surowych próbek. Pozostaje dotychczasowa bezstratna kompresja i trwała historia decyzji.
 
 Nowa kontrola nie przyspiesza sprzętowych pomiarów falownika. Wykorzystuje istniejące próbki aplikacji; sam odczyt stanów przy kontroli nie tworzy brakującej godzinnej historii. Nowa instalacja lub dłuższa przerwa wymagają zebrania odpowiedniej obserwacji i publikacji prognoz. Poprawność działania potwierdzają testy przypadków z 10% wykonania, lukami pomiarowymi, silniejszym ograniczeniem śniegu, ochroną terminów oraz rzeczywistym silnikiem planowania i tanią strefą. Nie jest to dowód poprawy rachunków w Twojej instalacji — to oceniamy na kolejnych wykonanych cyklach i ich pomiarach.
+
+## 46. Stabilne potwierdzanie przeplanowania Auto
+
+### 46.1. Remis kosztów i wybór wcześniejszego startu
+
+Wersja polityki Auto wynosi 2. Kwoty 0,6227932127333332 i 0,6227932127333333 zł nie oznaczają realnej różnicy kosztu. Reszty obliczeń nie mogą raz wybierać 13:00, a za chwilę 13:15 i w ten sposób od nowa rozpoczynać 30 minut potwierdzania.
+
+Dla dwóch pełnych wariantów tych samych cykli, o tej samej energii i praktycznie pełnym zakupie energii z sieci, po remisie kosztu z ryzykiem, kosztu planu i gorszego scenariusza zaokrąglonych do grosza pierwszeństwo ma wcześniejszy start. Używamy istniejącej definicji pełnego zakupu: różnica między energią cykli a energią do dokupienia najwyżej max(0,000001 kWh, energia × 0,00005). Nie utożsamiamy pozostałej energii całego domu ze zużyciem cykli. Tani start 13:00 nie przegrywa z 13:15 z powodu reszty arytmetycznej. Dla innych wariantów zachowujemy kolejność oceny ryzyka, kosztu, zapasu i czasu, z porównaniem dalszych różnic do 0,00000001 zł/kWh zamiast pełnej precyzji maszynowej. Rzeczywiste koszty nie są zmieniane ani zapisywane po zaokrągleniu.
+
+### 46.2. Potwierdzamy aktualnie sprawdzony plan
+
+Przy następnym sprawdzeniu liczymy dotychczasowe zatwierdzone godziny, nowe alternatywy oraz osobno dokładny wariant oczekujący na potwierdzenie. Ten ostatni nie może zniknąć tylko dlatego, że heurystyka zwróciła dziesięć innych wyników. Odtwarzamy wyłącznie czasy i tożsamość cykli z zapamiętanej sygnatury. Ceny, produkcja, zużycie domu, bieżące blokady urządzeń i wykonalność są obliczane na nowo. Zapisany stary koszt nie służy do zatwierdzenia zmiany.
+
+Niepoprawna sygnatura, inna encja poboru, inna liczba cykli, czas w przeszłości, naruszenie pierwotnego zakresu, limitu zakończenia lub zamrożenia nie rozszerzają zgody użytkownika. Taki wariant nie trafia do puli potwierdzanych pełnych planów. Samo odtworzenie godzin nie powoduje uruchomienia urządzeń.
+
+Jeżeli wcześniejszy kandydat nadal spełnia wszystkie dotychczasowe progi 15 gr i 15%, poprawy kosztu z ryzykiem i ochrony gorszego scenariusza, utrzymujemy jego początek potwierdzania. Drobna zmiana lidera nie zeruje odliczania. Przed upływem 30 minut istotnie lepszy nowy wariant może rozpocząć nową obserwację: musi dawać względem oczekującego wariantu co najmniej 15 gr i 15% oszczędności, tyle samo poprawy kosztu z ryzykiem oraz nie zwiększać gorszego scenariusza o ponad 1 gr. Gdy poprzedni kandydat jest już potwierdzony czasowo i nadal bezpieczny, nie odkładamy jego wykonania dla kolejnego lidera — dalsze korzyści można rozważyć w następnej kontroli.
+
+Jeśli poprzedni kandydat nie jest już korzystny lub wykonalny, nie zachowujemy potwierdzenia. Przerwa dłuższa niż 45 minut oraz niepoprawne/przyszłe znaczniki czasu także wymagają świeżej obserwacji. Wszystkie zabezpieczenia z rozdziałów o Auto i kontroli produkcji nadal obowiązują, w tym 15 minut bez zmian, stałe godziny i limit końca urządzenia. Wyjątek przedstartowy przy silnie ograniczonej produkcji działa według dotychczasowych warunków; naprawa potwierdzania nie obniża jego progów ani nie zakłada śniegu.
+
+### 46.3. Diagnostyka i eksport
+
+Planowanie zużycia → Historia decyzji Auto pokazuje od kiedy trwa potwierdzanie, kiedy może zakończyć się oczekiwanie i dlaczego ewentualnie rozpoczęto je od nowa. Pole retainedCandidate mówi, że wcześniejszy wariant zachowano po aktualnym przeliczeniu; bestAvailable pokazuje najlepszy nowo znaleziony wynik. To różne informacje, aby stabilność nie wyglądała jak przypadkowe wybranie droższego planu.
+
+W istniejących rekordach autoHistory i dashboardState.execution.lastCheck dochodzą metadane confirmation, bestAvailable oraz retainedCandidate. Dotychczasowy eksport kopii obejmuje je tak samo jak widoczne na ekranie koszty, statusy i procent wykonania produkcji. Nie trzeba osobno dostarczać zrzutów tych samych widoków, jeżeli przesłano pełną kopię. Stare decyzje pozostają zapisane ze swoją wersją polityki; nie poprawiamy historii po fakcie. Zasady kompresji i retencji pozostają zachowane.
+
+Zmiana dotyczy podejmowania i potwierdzania decyzji wykonania, bez nowego modelu prognozy PV, zmiany taryf lub ingerencji w pracujący cykl. Pomiary rzeczywistego kosztu są nadal rozliczane po zakończeniu cyklu i zamknięciu wymaganych godzin. Odtworzenie wcześniejszych decyzji z zapisanych prognoz nie jest pomiarem rzeczywistej oszczędności.

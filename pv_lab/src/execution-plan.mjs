@@ -25,7 +25,15 @@ export function reviewInputs(execution,now){
   for(const cycle of remaining){const original=execution.plannerInput.entries.find(e=>e.id===cycle.key.slice(0,cycle.key.lastIndexOf('_')));if(!original)throw new Error('Brak pierwotnego profilu cyklu.');const committedEnd=Math.max(0,...execution.cycles.filter(c=>c.key!==cycle.key&&c.powerEntity===cycle.powerEntity&&['sent','dispatching','uncertain'].includes(c.status)).map(c=>c.end)),frozen=cycle.start<=now+FREEZE,entry={...structuredClone(original),id:cycle.key,count:1};const bound=execution.mode==='finish'?execution.finishBy[cycle.deviceId]:execution.horizon.latest;
    entry.finishDate='';entry.finishBy='';entry.template={...entry.template,earliest:exact||frozen?cycle.start:Math.max(now+FREEZE,committedEnd,execution.horizon.earliest,entry.template?.earliest??0),deadline:exact||frozen?cycle.end:Math.min(bound,execution.horizon.latest,entry.template?.deadline??Infinity)};
    if(original.finishBy){entry.finishBy=original.finishBy;entry.finishDate=original.finishDate;}input.entries.push(entry);
-  }return input;};return {baseline:build(true),candidate:build(false),remaining};
+  }return input;};
+ const baseline=build(true),candidate=build(false);let confirmation=null;
+ // Re-evaluate the exact pending times with today's measurements and prices.
+ // A heuristic search omitting that slot is not evidence that it got worse.
+ if(execution.pendingReview?.signature)try{const remembered=JSON.parse(execution.pendingReview.signature),input=structuredClone(candidate);if(!Array.isArray(remembered)||remembered.length!==remaining.length)throw new Error('shape');
+  for(const entry of input.entries){const rows=remembered.filter(r=>Array.isArray(r)&&r[0]===entry.id+'_1'&&r[1]===(entry.powerEntity||''));if(rows.length!==1)throw new Error('identity');const [, ,start,end]=rows[0];if(!Number.isFinite(start)||!Number.isFinite(end)||start<entry.template.earliest||end>entry.template.deadline||end<=start||start%900000)throw new Error('range');entry.template.earliest=start;entry.template.deadline=end;}
+  confirmation=input;
+ }catch{confirmation=null;}
+ return {baseline,candidate,confirmation,remaining};
 }
 export function acceptReview(state,before,result,now=Date.now(),evidence=null){
  const e=state.execution;if(!e?.enabled||e.mode==='fixed'||state.cancelledAt)return false;

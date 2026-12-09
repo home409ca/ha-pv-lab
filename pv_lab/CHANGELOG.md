@@ -1,3 +1,10 @@
+# 0.15.7
+
+- Stabilne potwierdzanie zmiany Auto: brak zerowania 30-minutowego oczekiwania przez maszynowe reszty kosztów lub nieistotną zmianę lidera. Dla tej samej energii cykli, pełnego zakupu z sieci i tych samych kosztów po zaokrągleniu do grosza wybieramy wcześniejszy start. Pozostałe porównania ignorują wyłącznie reszty poniżej 0,00000001 zł.
+- Poprzedni kandydat jest ponownie przeliczany dla dokładnie zapamiętanych godzin, nawet jeśli heurystyka nie zwróciła go w nowej liście. Otrzymuje bieżącą prognozę, pomiary, ceny i ograniczenia — nie zachowujemy starej ceny jako dowodu opłacalności. Nadal musi spełniać wszystkie progi oszczędności i ryzyka.
+- Dojrzałe potwierdzenie nadal korzystnego wariantu nie jest odrzucane dla nowego lidera. Przed upływem 30 minut tylko istotnie lepsza alternatywa, utrata opłacalności/wykonalności lub zbyt długa przerwa rozpoczyna odliczanie ponownie. Stałe godziny, ostatnie 15 minut, rozpoczęte cykle, zakres i terminy pozostają chronione.
+- Historia decyzji pokazuje początek potwierdzania, przyczynę nowego odliczania, zachowanego kandydata i najlepszy obecnie dostępny wariant. Dane są w istniejącym eksporcie kopii. Zachowano historię, ustawienia, profile i zasady retencji.
+
 # 0.15.6
 
 - Kontrola produkcji przed startem elastycznego planu: ostatnie 60 minut rzeczywistej mocy AC porównujemy wyłącznie z oryginalnymi prognozami znanymi przed kwadransami. Minimum 57 minut dobrych pomiarów, świeży odczyt, słońce co najmniej 5° i co najmniej 0,2 kWh wcześniejszej prognozy. Braki nie stają się zerową produkcją.
