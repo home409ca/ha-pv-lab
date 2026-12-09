@@ -1,8 +1,8 @@
 # PV Lab — pełna instrukcja użytkownika
 
-<!-- pv-lab-manual-version: 0.15.5 -->
+<!-- pv-lab-manual-version: 0.15.6 -->
 
-**Wersja aplikacji i instrukcji: 0.15.5.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
+**Wersja aplikacji i instrukcji: 0.15.6.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
 
 ## 1. Cel i zasada działania
 
@@ -21,6 +21,7 @@ PV Lab tworzy jedną prognozę produkcji AC z prognoz dostawców, pomiarów i hi
 | Panele i zacienienie | Diagnostyka; nie jest dodatkowym mnożnikiem prognozy. |
 | Historia i trendy | Widok opisowy; te same dane mogą zasilać kwalifikowany potencjał. |
 | Raport porównań | Ocenia wcześniejsze wyniki, nie zmienia przeszłości. |
+| Kontrola wykonania PV przed startem planu | Ostrożny scenariusz tylko do przeplanowania zatwierdzonych elastycznych cykli. Nie zmienia głównej prognozy, Energii ani uczenia. |
 | Profile urządzeń, zużycie domu, ceny | Zmieniają rekomendacje uruchomienia, nie produkcję PV. |
 | Pogoda PV Lab i jej laboratorium | Osobna encja weather i ocena pogody; bez automatycznej zmiany danych PV, ML i Auto. |
 | PV Strings — eksperyment AC | Oryginalna krzywa AC wyłącznie do porównań: 0% wpływu na produkcję końcową, uczenie głównego modelu, Energię, planowanie i Auto. |
@@ -1801,7 +1802,7 @@ W szczegółowym porównaniu wybranego zakresu błąd sumy dobowej liczymy z fak
 Nie modyfikujemy dawnych prognoz ani ustawień retencji, taryf, planów i profili urządzeń. Dawne model.scores, commonScores i archiwalne podsumowania pozostają zachowane; nowa kwalifikacja obowiązuje kolejne sprawdzane przedziały. Do ukończenia pozostaje czytelniejsze podsumowanie dni: produkcja, zużycie domu, dostępna nadwyżka, niepewność i wynik rzeczywisty w jednym widoku.
 
 
-## 43. Energia dzień po dniu (0.15.5)
+## 43. Energia dzień po dniu (0.15.6)
 
 ### 43.1. Ten sam okres dla PV, domu i nadwyżki
 
@@ -1882,3 +1883,35 @@ Nowa sekcja pvStrings w forecast-lab.json zawiera ustawienia, stan odczytu i bie
 Archiwum dni jest trwałe, ostatnie 92 dni są używane w bieżącym laboratorium, a podstawowe raporty godzinowe nadal mają swój ostatni 7-dniowy zakres. Nie dodajemy retencji usuwającej historię. Eksport kopii PV Lab obejmuje ustawienia i archiwum tego źródła. Ręczna zmiana wybranych encji oddziela ocenę nowej definicji źródła; stare rekordy pozostają w archiwum i eksporcie. Nie resetuje to modeli ani porównań ML i innych dostawców.
 
 Plik PVSTRINGS-DIAGNOSTICS.jinja w repozytorium należy wkleić do Home Assistant → Narzędzia deweloperskie → Szablony. Zwraca listę encji PV Strings, jednostki, stany oraz krzywe z opisem podstawy i kompletności. Jest wyłącznie odczytem. Wynik wystarczy przesłać razem z numerem zainstalowanej wersji PV Strings. Nie potrzeba tokenów, całej bazy HA ani bazy SQLite PV Strings. Nie zaznaczaj równocześnie PV Strings i PV Lab jako sumowanych źródeł prognozy tego samego licznika w panelu Energia.
+
+## 45. Kontrola rzeczywistej produkcji przed uruchomieniem
+
+### 45.1. Co porównujemy
+
+Po zatwierdzeniu planu w trybie Elastyczny albo Elastyczny — bez późniejszego końca kontrola pozostaje co 30 minut. Dodatkowo minutowy zegar integracji HA wywołuje kontrolę w oknie od 20 do ponad 15 minut przed każdym oczekującym cyklem, nawet jeśli od zwykłego sprawdzenia nie minęło 30 minut. Dlatego nie czekamy do chwili wysłania switch.turn_on. Pozostawiamy dotychczasowe 15 minut bez zmian godzin: ostatnie sprawdzenie następuje wcześniej niż przykładowy termin 10 minut przed startem. Minutowy zegar i kontrola wymagają działającej integracji oraz połączenia z aplikacją. Przy awarii lub długim imporcie nie gwarantujemy wykonania kontroli; dotychczasowy plan pozostaje zapisany. Restart w ostatnich 15 minutach nie znosi blokady.
+
+W ostatniej ruchomej godzinie całkujemy rzeczywistą moc AC. W każdym kwadransie punktem odniesienia jest najnowsza publikacja PV Lab znana najpóźniej na jego początku, nie starsza niż 6 godzin. Używamy jej staticWh: prognozy po kalibracji i wspólnym limicie falownika, przed bieżącą korektą, profilem historycznym, ograniczeniami sieci i śniegu. Taką podstawę opisujemy w dzienniku. Ponownie odczytana prognoza po zakończeniu kwadransa nie może poprawić lub pogorszyć dawnego oczekiwania. Nie mieszamy z prognozą DC ani eksperymentami ML i PV Strings.
+
+Wymagamy łącznie minimum 57 minut pokrycia z 60, przewidywanej energii co najmniej 0,2 kWh w porównanych odcinkach, wysokości słońca co najmniej 5°, potwierdzonej świeżości mocy/statusu/napięć, normalnego statusu i napięcia oraz przerw nie większych od skonfigurowanego maxGapSeconds. Odrzucamy importowane i niepotwierdzone historyczne próbki oraz moc poza zakresem fizycznym. Zero z prawidłowych pomiarów jest zerem, brak odczytu nie jest zerem. Nie obniżamy prognozy za samą noc, bladą godzinę bez wymaganej energii lub awarię łączności.
+
+### 45.2. Ostrożny scenariusz dla planu
+
+Wykonanie = zmierzona energia AC / energia wcześniejszej prognozy bazowej na dokładnie tych samych poprawnych odcinkach. Gdy wykonanie wynosi najwyżej 35%, w ocenie oczekujących cykli używamy dla pozostałej części dzisiejszego dnia limitu min(obecna energia PV Lab, bieżąca bazowa energia staticWh × wykonanie). Przykładowo 10% wykonania daje scenariusz maksymalnie 10% bazowej energii. Jeżeli obecna korekta śniegu ograniczyła ją już do 5%, pozostaje 5%, a nie 0,5%. Nie mnożymy ograniczeń ponownie.
+
+To ostrożne założenie decyzji o uruchomieniu, a nie stwierdzenie, że pogoda musi pozostać taka sama. Niski uzysk może wynikać z chmur, zasłonięcia lub błędnej prognozy; nie rozpoznajemy w ten sposób śniegu. Po kolejnych odczytach ruchoma godzina jest oceniana ponownie. Gdy nie potwierdza już dużego niedoboru, ten scenariusz znika. Nie przenosimy go na jutro; istniejąca osobna pamięć podejrzenia śniegu nadal działa według swoich zasad.
+
+Scenariusz służy wyłącznie sprawdzeniu zatwierdzonego planu. Nie zmienia głównego wykresu prognozy, publikacji do Energii HA, danych do uczenia, wag dostawców ani ich ocen. Podgląd wykonania może więc pokazywać bardziej ostrożną krzywą niż główna prognoza; powód i procent są widoczne. Plan pierwotny i nowe warianty liczymy na tej samej ostrożnej podstawie, z tym samym zużyciem domu, profilami i taryfą. Pomiar bieżącego salda, gdy jest dostępny, pozostaje pomiarem — nie jest zastępowany scenariuszem.
+
+### 45.3. Decyzja o przesunięciu
+
+Ponownie porównujemy wszystkie znalezione pełne warianty, również Start tania strefa. Późniejszy start ma sens, jeśli nawet ograniczona produkcja daje lepszy wynik po zużyciu domu, albo niższa stawka pozwala taniej dokupić energię. Nie wybieramy automatycznie godziny największej surowej produkcji. Progi nadal wymagają co najmniej 0,15 zł i 15% oszczędności, poprawy kosztu uwzględniającego ryzyko oraz wzrostu kosztu gorszego scenariusza najwyżej o 0,01 zł. Zysk kilku groszy nie uzasadnia przeniesienia.
+
+Przy zwykłych zmianach nadal wymagamy potwierdzenia tego samego korzystnego terminu po 30 minutach. Wyjątek dotyczy kontroli w oknie 15–20 minut przed startem: świeża pełna godzina z wykonaniem najwyżej 20% jest dodatkowym potwierdzeniem utraty produkcji. Gdy wszystkie progi kosztu i ryzyka są spełnione, nie czekamy następnych 30 minut. W dzienniku decyzja confirmed_production_drop zawiera wyjaśnienie tego wyjątku. Brak pełnych danych nie uruchamia wyjątku.
+
+Nie przesuwamy czerwonej kłódki Stałe godziny ani cyklu już rozpoczętego, wysłanego lub zamrożonego w ostatnich 15 minutach. Niebieska kłódka zachowuje najpóźniejsze zakończenie właściwe dla urządzenia; zielona pierwotny zakres analizy i inne ograniczenia. Brak lepszego pełnego wariantu pozostawia dotychczasowe godziny z powodem w historii. Nie anulujemy automatycznie planu z powodu samych chmur. W przypadku równoczesnego anulowania, zmiany trybu, wykonania polecenia lub zastąpienia planu nowszy stan ma pierwszeństwo przed kończącym się odczytem kontrolnym.
+
+### 45.4. Widoczność, zapis i ograniczenia
+
+Planowanie zużycia → Historia decyzji Auto i Wykonanie w Home Assistant pokazują ostatnią kontrolę: rzeczywiste i oczekiwane kWh, procent wykonania, liczbę minut pokrycia oraz powód zastosowania lub braku ograniczenia. W auto-decisions-RRRR-MM-DD.jsonl i dashboard-plan.json ostatnia kontrola zawiera productionGuard, a pole preflight rozróżnia kontrolę przedstartową od zwykłej. Zapisujemy metadane i sumy, bez kopii surowych próbek. Pozostaje dotychczasowa bezstratna kompresja i trwała historia decyzji.
+
+Nowa kontrola nie przyspiesza sprzętowych pomiarów falownika. Wykorzystuje istniejące próbki aplikacji; sam odczyt stanów przy kontroli nie tworzy brakującej godzinnej historii. Nowa instalacja lub dłuższa przerwa wymagają zebrania odpowiedniej obserwacji i publikacji prognoz. Poprawność działania potwierdzają testy przypadków z 10% wykonania, lukami pomiarowymi, silniejszym ograniczeniem śniegu, ochroną terminów oraz rzeczywistym silnikiem planowania i tanią strefą. Nie jest to dowód poprawy rachunków w Twojej instalacji — to oceniamy na kolejnych wykonanych cyklach i ich pomiarach.

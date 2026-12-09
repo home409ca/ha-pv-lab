@@ -276,7 +276,11 @@ class PlanExecutor:
                     await self._save()
                     await self.async_accept(result)
                 plan = self.data["plan"]
-                if plan and plan.get("mode") != "fixed" and self.now() - max(plan.get("lastReviewAt", 0), self.data["reviewAt"]) >= 1800000 and any(c["status"] == "pending" for c in self.data["commands"].values()):
+                pending = [c for c in self.data["commands"].values() if c["status"] == "pending"]
+                last_review = max((plan or {}).get("lastReviewAt", 0), self.data["reviewAt"])
+                last_check = (plan or {}).get("lastCheck") or {}
+                preflight = any(900000 < c["start"] - self.now() <= 1200000 for c in pending) and self.now() - last_review >= 60000 and (not last_check.get("preflight") or self.now() - last_check.get("at", 0) >= 300000)
+                if plan and plan.get("mode") != "fixed" and pending and (self.now() - last_review >= 1800000 or preflight):
                     result = await self._request({"action": "review", "plan_id": plan["planId"]})
                     self.data["reviewAt"] = self.now()
                     await self._save()

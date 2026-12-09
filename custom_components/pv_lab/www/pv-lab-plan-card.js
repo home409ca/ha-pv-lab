@@ -1,4 +1,4 @@
-export const CARD_VERSION='0.15.5';
+export const CARD_VERSION='0.15.6';
 import {preferredCheapGridPlan,comparePlanPreference} from './tariff-preference.js';
 /* Native, dependency-free HA card. HA executes explicitly approved switch.turn_on commands; the card never calls arbitrary services. */
 const escapeHTML=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

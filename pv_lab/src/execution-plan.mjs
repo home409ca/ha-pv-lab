@@ -1,4 +1,4 @@
-import {reviewAuto,planSignature} from './auto-policy.mjs';
+import {AUTO_POLICY,reviewAuto,planSignature} from './auto-policy.mjs';
 import {allProposals,sourcePlan,planTimeline,previewTimeline} from './plan-selection.mjs';
 import {randomUUID} from 'node:crypto';
 export const EXECUTION_MODES=['fixed','finish','flexible'];
@@ -27,10 +27,10 @@ export function reviewInputs(execution,now){
    if(original.finishBy){entry.finishBy=original.finishBy;entry.finishDate=original.finishDate;}input.entries.push(entry);
   }return input;};return {baseline:build(true),candidate:build(false),remaining};
 }
-export function acceptReview(state,before,result,now=Date.now()){
+export function acceptReview(state,before,result,now=Date.now(),evidence=null){
  const e=state.execution;if(!e?.enabled||e.mode==='fixed'||state.cancelledAt)return false;
  const base=before.analyses.cost.find(p=>p.schedule.devices===p.schedule.requested&&p.schedule.requested>0),pool=[...(result.autoPlans||[]),...result.analyses.cost,...(result.comparisons||[]).filter(p=>p.kind==='cheap').map(p=>p.result)],plans=[...new Map(pool.filter(p=>p.devices?.some(d=>d.scheduled)).map(p=>[planSignature(p),p])).values()];
- const assessment=reviewAuto(base,plans,e.pendingReview,now),chosen=assessment.chosen;e.pendingReview=assessment.pending;e.lastCheck={at:now,...assessment.event,previousCost:base?.schedule.cost??null,bestCost:assessment.event.candidate?.cost??null,changed:false};e.reviewMessage=assessment.event.reason;
+ const assessment=reviewAuto(base,plans,e.pendingReview,now,AUTO_POLICY,evidence),chosen=assessment.chosen;e.pendingReview=assessment.pending;e.lastCheck={at:now,...assessment.event,preflight:!!evidence?.preflight,productionGuard:evidence?.productionGuard??null,previousCost:base?.schedule.cost??null,bestCost:assessment.event.candidate?.cost??null,changed:false};e.reviewMessage=assessment.event.reason;
  if(base){e.timeline=previewTimeline(result,base);e.chartStart=now;e.forecastAt=now;}
  const reject=reason=>{e.pendingReview=null;e.lastCheck.decision='kept_constraints';e.lastCheck.reason=reason;e.reviewMessage=reason;return false;};
  if(!chosen)return false;

@@ -83,4 +83,4 @@ test('card moves equal-cost all-grid cheap start first, but preserves already ap
 
 test('PV reserve is shown by default and may be hidden without changing forecast inputs',()=>{assert.equal(cardOptions().show_pv_surplus,true);assert.equal(cardOptions({show_pv_surplus:false}).show_pv_surplus,false);assert.throws(()=>cardOptions({show_pv_surplus:0}));});
 
-test('card version matches release and PV reserve is visible by default',async()=>{const {CARD_VERSION,PVLabPlanCard}=await import('../../custom_components/pv_lab/www/pv-lab-plan-card.js');assert.equal(CARD_VERSION,'0.15.5');assert.equal(PVLabPlanCard.cardVersion,CARD_VERSION);assert.equal(cardOptions().show_pv_surplus,true);});
+test('card version matches release and PV reserve is visible by default',async()=>{const {CARD_VERSION,PVLabPlanCard}=await import('../../custom_components/pv_lab/www/pv-lab-plan-card.js');assert.equal(CARD_VERSION,'0.15.6');assert.equal(PVLabPlanCard.cardVersion,CARD_VERSION);assert.equal(cardOptions().show_pv_surplus,true);});

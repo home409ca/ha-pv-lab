@@ -1,3 +1,11 @@
+# 0.15.6
+
+- Kontrola produkcji przed startem elastycznego planu: ostatnie 60 minut rzeczywistej mocy AC porównujemy wyłącznie z oryginalnymi prognozami znanymi przed kwadransami. Minimum 57 minut dobrych pomiarów, świeży odczyt, słońce co najmniej 5° i co najmniej 0,2 kWh wcześniejszej prognozy. Braki nie stają się zerową produkcją.
+- Przy wykonaniu najwyżej 35% wcześniejszej prognozy używamy ostrożnego limitu do ponownej oceny pozostałych dzisiejszych terminów. Przykład: wykonanie 10% → scenariusz maksymalnie 10% bazowej prognozy, bez ponownego mnożenia silniejszych ograniczeń. To scenariusz wykonania zatwierdzonego planu, nie rozpoznanie śniegu ani nowy model głównej prognozy.
+- Integracja HA sprawdza elastyczny plan także 15–20 minut przed startem, niezależnie od rytmu 30 minut. Przy pełnej godzinie pomiarów i wykonaniu najwyżej 20% może pominąć drugie potwierdzenie po 30 minutach. Progi co najmniej 15 gr i 15%, poprawa kosztu z ryzykiem i ochrona gorszego scenariusza pozostają wymagane. Tania strefa jest oceniana obok innych terminów.
+- Stałe godziny, ostatnie 15 minut, rozpoczęte cykle, pierwotny zakres oraz termin zakończenia pozostają chronione. Nie nadpisujemy nowszego anulowania, potwierdzenia wykonania lub zmiany trybu w trakcie odczytu HA.
+- Historia decyzji i widok wykonania pokazują zmierzone i oczekiwane kWh, procent wykonania, pokrycie pomiarów i powód decyzji. Zachowano historię, ustawienia, profile i retencję. ML i PV Strings nadal mają 0% wpływu na prognozę i Auto.
+
 # 0.15.5
 
 - PV Strings jako eksperyment AC: odczyt godzinowych krzywych całej instalacji na dziś i jutro, bez wpływu na prognozę końcową, Energię, planowanie, uczenie głównego modelu i Auto. Oryginalny wynik AC nie jest ponownie kalibrowany, ograniczany ani korygowany przez śnieg PV Lab.

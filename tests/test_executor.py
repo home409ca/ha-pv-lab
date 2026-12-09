@@ -47,6 +47,27 @@ class ExecutorTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.service.await_count,1)
         self.service.assert_awaited_with("switch","turn_on",{"entity_id":"switch.gniazdkopomiarzmywarka"},blocking=True)
         self.at+=3600000; await self.executor.async_due(); self.assertEqual(self.service.await_count,2)
+
+    async def test_preflight_reviews_twenty_minutes_before_start_without_waiting_thirty_minutes(self):
+        state = self.plan(mode="flexible")
+        state["execution"]["cycles"][0].update(start=self.at+1200000, end=self.at+4800000)
+        state["execution"]["lastReviewAt"] = self.at-120000
+        await self.executor.async_accept(state)
+        await self.executor.async_flush()
+        self.request.assert_awaited_once_with({"action": "review", "plan_id": "p"})
+        self.assertEqual(self.service.await_count, 0)
+        await self.executor.async_flush()
+        self.assertEqual(self.request.await_count, 1)
+
+    async def test_preflight_never_replans_fixed_mode_or_unfreezes_last_fifteen_minutes(self):
+        for mode, ahead in [("fixed",1200000),("flexible",900000)]:
+            state = self.plan(mode=mode)
+            state["execution"]["cycles"][0].update(start=self.at+ahead, end=self.at+ahead+3600000)
+            state["execution"]["lastReviewAt"] = self.at-120000
+            await self.executor.async_accept(state)
+            await self.executor.async_flush()
+        self.assertEqual(self.request.await_count, 0)
+        self.assertEqual(self.service.await_count, 0)
     async def test_restart_and_repeated_server_snapshots_do_not_repeat_sent_cycle(self):
         plan=self.plan(); await self.executor.async_accept(plan); self.at+=60000; await self.executor.async_due(); await self.executor.async_stop()
         self.executor=self.new(); await self.executor.async_setup(); await self.executor.async_accept(plan); await self.executor.async_due(); self.assertEqual(self.service.await_count,1)
