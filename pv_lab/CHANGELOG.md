@@ -1,3 +1,14 @@
+# 0.15.9
+
+- Naprawiony pierwszy widok Przegląd instalacji: karta eksperymentalnej prognozy otrzymuje prawidłowe funkcje prezentacji, zamiast odwoływać się do niezdefiniowanego h.
+- Formatery dat i liczb są współdzielone między próbkami i odświeżeniami wykresu. Bufor obejmuje formatery, nie wartości pomiarów, i ma ograniczony rozmiar.
+- Bez zmian prognozy, Auto, historii, ustawień i retencji. Aktualizacja tylko zmienionych plików z 0.15.8.
+- Wykres pogody pokazuje też oryginalne prognozy po lewej od „teraz”, obok pomiarów. Każda zakończona godzina korzysta z ostatniego zapisu sprzed jej początku, również dla weather.pv_lab. Brak archiwum pozostaje luką.
+- Przy publikowanej pogodzie jest wyjaśnienie: pojedyncze źródło wybrane w ustawieniach, mieszanka z potwierdzoną przewagą albo źródło zastępcze do czasu uzyskania wystarczających danych.
+- Pogoda PV: wybór minionych dni, zapisane prognozy modeli, rzeczywista produkcja AC oraz osobny pomiar niepełnej godziny na wykresie i w tabeli. Dawne prognozy nie są przeliczane obecnymi modelami.
+- Raporty: własna prognoza Pogody PV ma osobne zestawienie wspólnego okresu i grupę błędów. PV Strings pokazuje status odczytu i liczbę wcześniejszych zapisów, zamkniętych godzin oraz wspólnych pomiarów, zamiast samego pustego rankingu.
+
+
 # 0.15.8
 
 - ML i PV Strings w rankingu: tabela godzinowa i raport używają wspólnego zapisu dostawców i PV Lab, nawet gdy główny raport ma inny czas. Ranking nie dopuszcza prognoz odczytanych po godzinie produkcji. Widoczny czas porównania; pomiary i oryginalne raporty pozostają zachowane.

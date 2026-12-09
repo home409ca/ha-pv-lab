@@ -1,8 +1,8 @@
 # PV Lab — pełna instrukcja użytkownika
 
-<!-- pv-lab-manual-version: 0.15.8 -->
+<!-- pv-lab-manual-version: 0.15.9 -->
 
-**Wersja aplikacji i instrukcji: 0.15.8.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
+**Wersja aplikacji i instrukcji: 0.15.9.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
 
 ## 1. Cel i zasada działania
 
@@ -2000,3 +2000,23 @@ Tabela godzinowa i godzinowy raport mogą użyć oryginalnych providerPrediction
 ### 48.7. Zachowanie danych i granice aktualizacji
 
 Żadne archiwum, próbka, profil urządzenia, ustawienie taryfy, harmonogram ani wybór modeli nie jest usuwany. Istniejące pliki i zasady retencji pozostają takie same. Nowa mediana i publikowana pogoda dodają wpisy do istniejących kompresowanych archiwów, bez osobnej bazy i zależności. Nie wprowadzamy nowych poleceń switchy ani zmiany progów Auto. Integracja HACS i karta mają zgodny numer 0.15.8; ich logika działania nie zmienia się. Aktualizacja z 0.15.7 obejmuje tylko zmienione i nowe pliki.
+
+## 49. Szybszy i poprawny pierwszy widok (0.15.9)
+
+Przegląd instalacji prawidłowo przekazuje funkcje formatowania do karty własnej prognozy PV. Błąd niezdefiniowanego h mógł przerwać renderowanie całego pierwszego widoku po zakończeniu pobierania danych.
+
+Wspólne formatery dat, dat lokalnych i liczb są tworzone raz dla danego zestawu parametrów, zamiast dla każdej próbki wykresu. Każdy z trzech buforów mieści najwyżej 32 formatery. Nie buforujemy wartości ani wyników prognozy; strefa czasowa nadal stanowi część klucza. Zmiana daty, strefy i nowy odczyt są widoczne od razu. Historia, ustawienia, korekty, Auto oraz retencja nie zmieniają się. Nie jest to obietnica przyspieszenia sieci lub Home Assistant — poprawka usuwa błąd renderowania i koszt formatowania po stronie przeglądarki.
+
+### 49.1. Pogoda przed i po teraz
+
+W Pogodzie PV Lab wykres pokazuje również zamknięte godziny z archiwum kalendarzowego ostatnich kilku dni. Dla każdej godziny i źródła wybiera najnowszy rzeczywiście zachowany zapis znany przed początkiem tej godziny. Nie jest to jedna prognoza wydana rano. Czas zapisu jest w szczegółach punktu. Późniejsze wydania nie zastępują wcześniejszego przewidywania, a brak wcześniejszego rekordu pozostaje luką. Prognoza własnej pogody korzysta z derived.pv_lab, archiwizowanego od 0.15.8; starszych wartości nie tworzymy. W części przyszłej nadal widać aktualne krzywe. Ten wykres nie zmienia rankingów ani zasad publikacji i nie wymaga dodatkowego odczytu HA.
+
+Przy prognozie wyjaśniamy sposób publikacji. Domyślne single oznacza wybór pojedynczego źródła, a nie uśrednianie. Dopóki brak wystarczających wspólnych pomiarów, jest to skonfigurowane źródło zastępcze, zwykle weather.dom. Warianty mean, weighted i local pozostają do wyboru w ustawieniach, ale publikowane są tylko po potwierdzeniu przewagi: co najmniej 14 dni i 100 wspólnych godzin z potwierdzonym odniesieniem, minimum 2% poprawy oraz przedział różnicy błędu potwierdzający poprawę. Ranking pojedynczych dostawców nie jest dowodem przewagi mieszanki. Nie zmieniamy użytkownikowi publish ani potwierdzeń czujników automatycznie.
+
+### 49.2. Modele PV a rzeczywista produkcja
+
+Karta Własna prognoza PV w Pogodzie PV pozwala wybrać także miniony dzień z zapisanymi modelami lub pomiarami. Pokazuje energię AC w kWh w pełnej godzinie dla własnej mediany, poszczególnych modeli i falownika. Dla zakończonych godzin używa oryginalnych zapisów laboratorium sprzed produkcji, a nie aktualnej prognozy z dzisiejszego pobrania. Czas zapisu jest w tabeli. Brak mediany lub modelu oznacza kreskę. Rzeczywista energia pochodzi z godzinowych raportów, nie z sumowania pojedynczych wskazań W. Trwająca godzina ma osobny znacznik i opis Wyprodukowano dotychczas; nie jest oceniana jako cała godzina. Podsumowania sum pokazują liczbę dostępnych godzin — nie udają pełnej doby ani wspólnego okresu przy różnych brakach. Rozrzut modeli pozostaje min–max, nie gwarantowanym przedziałem.
+
+Czy PV Lab poprawia wynik oraz godzinowy wykres błędów mają osobne porównanie Pogoda PV — własna prognoza, tylko wspólny okres. Każdy dostawca wewnątrz zestawu oceniany jest na tych samych godzinach i z wartości zapisanych w tej samej chwili co mediana. Pozostałe źródła zachowują dłuższą historię. Szczegółowa tabela raportu pokazuje także kolumnę własnego modelu; przy różnych czasach zapisu nie tworzy wspólnego rankingu po fakcie. Wpływ nowego wariantu nadal 0% na prognozę końcową i Auto.
+
+Przy porównaniu PV Strings pokazujemy bieżący powód statusu odczytu oraz oddzielnie liczbę wcześniejszych prognoz w wybranym zakresie, zakończonych godzin z zapisem i wspólnych godzin z pomiarem. Dostępna obecnie krzywa nie oznacza, że istnieją wcześniejsze zapisy na jutro. Tryb na jutro i bieżący są liczone osobno. Pusta tabela nie oznacza zerowego błędu; nie uzupełniamy jej późniejszymi prognozami.

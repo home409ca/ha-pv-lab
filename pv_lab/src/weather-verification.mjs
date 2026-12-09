@@ -67,6 +67,20 @@ export class WeatherVerification{
   const day=this.days.get(localParts(start,zone).date),ref=temperatureReferences(settings)[settings.temperatureReference||'mean'],m=weatherMeasurement(day,start,'temperature',ref);
   return m&&m.knownAt<=now?{value:m.value,reference:{...ref,basis:m.basis,knownAt:m.knownAt,measurementSource:m.source}}:null;
  }
+ chartHistory(zone,now=Date.now()){
+  const rows=[];for(const day of this.days.values()){
+   if(Date.parse(day.date+'T12:00:00Z')<now-4*DAY)continue;
+   const records=Object.values(day.forecasts||{}),starts=[...new Set(records.map(r=>r.start))];
+   for(const start of starts){if(start+H>now)continue;const sources={},sourceTimes={};
+    // Choose only an original forecast known before this hour, never a later revision.
+    for(const record of records.filter(r=>r.start===start))for(const [id,values] of Object.entries(record.sources||{})){
+     const time=record.sourceTimes?.[id];if(!Number.isFinite(time?.fetchedAt)||time.fetchedAt>=start||Number.isFinite(time.issuedAt)&&time.issuedAt>=start)continue;
+     if(!sourceTimes[id]||time.fetchedAt>sourceTimes[id].fetchedAt){sources[id]=values;sourceTimes[id]={...time,mode:record.mode};}
+    }
+    if(Object.keys(sources).length)rows.push({start,sources,sourceTimes});
+   }
+  }return {mode:'latest_before_hour',rows:rows.sort((a,b)=>a.start-b.start)};
+ }
  referenceSeries(settings,now=Date.now()){const refs=temperatureReferences(settings),rows=[];for(const day of this.days.values())for(const start of Object.keys(day.measurements)){const at=Number(start);if(at+H>now||at<now-3*DAY)continue;rows.push({start:at,actual:Object.fromEntries(Object.entries(settings.references).map(([param,ref])=>[param,weatherMeasurement(day,at,param,ref)?.value??null])),...Object.fromEntries(Object.entries(refs).map(([key,ref])=>[key,weatherMeasurement(day,at,'temperature',ref)?.value??null]))});}return {refs,rows:rows.sort((a,b)=>a.start-b.start)};}
  async export(){try{const days=[];for(const file of await this.store.files())if(/^weather-calendar-\d{4}-\d{2}-\d{2}\.json$/.test(file.name))days.push(await this.store.read(file.name,null));return {schema:1,status:this.status,days};}catch{return {schema:1,status:this.status,error:'Nie można odczytać całego archiwum weryfikacji; pliki zachowano.'};}}
  overview(settings,now=Date.now()){return {dates:[...this.days.keys()].filter(d=>Date.parse(d+'T00:00:00Z')<=now).sort(),status:this.status,modes:calendarModes};}
