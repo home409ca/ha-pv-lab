@@ -18,7 +18,11 @@ export function readExperimentalPVStrings(states,settings,config,now){
  if(!settings.enabled)return {...base,status:'disabled',reason:'Odczyt PV Strings wyłączony.'};
  const today=localParts(now,config.timezone).date,tomorrow=new Date(Date.parse(today+'T12:00:00Z')+DAY).toISOString().slice(0,10),rows=[],entities=[],issues=[];
  for(const [key,date] of [['todayEntity',today],['tomorrowEntity',tomorrow]]){
-  const explicit=settings[key],other=settings[key==='todayEntity'?'tomorrowEntity':'todayEntity'],candidates=explicit?[[explicit,states.get(explicit)]]:[...states].filter(([id,s])=>id!==other&&id.startsWith('sensor.')&&acSignature(s?.attributes)&&Array.isArray(s.attributes.forecast)&&s.attributes.forecast.some(r=>{const t=stamp(r?.datetime);return Number.isFinite(t)&&localParts(t,config.timezone).date===date;}));
+  const explicit=settings[key],other=settings[key==='todayEntity'?'tomorrowEntity':'todayEntity'];
+  // Plant AC entities contain exactly one local day and completeness metadata.
+  // Inverter "remaining" curves also carry AC semantics, but span several days.
+  // Never pick the first candidate or override a user's explicit assignment.
+  const candidates=explicit?[[explicit,states.get(explicit)]]:[...states].filter(([id,s])=>id!==other&&id.startsWith('sensor.')&&acSignature(s?.attributes)&&Object.hasOwn(s.attributes,'partial')&&Array.isArray(s.attributes.forecast)&&s.attributes.forecast.length>0&&s.attributes.forecast.every(r=>{const t=stamp(r?.datetime);return Number.isFinite(t)&&localParts(t,config.timezone).date===date;}));
   if(candidates.length!==1){issues.push({date,status:'waiting',reason:candidates.length?'Kilka prognoz AC — wskaż encję całej instalacji.':'Brak encji prognozy AC dla tej daty.'});continue;}
   const [entity,s]=candidates[0],a=s?.attributes||{},at=stamp(s?.last_reported||s?.last_updated),fail=(status,reason)=>issues.push({date,entity,status,reason});
   if(!s||['unknown','unavailable'].includes(s.state)){fail('waiting','Encja niedostępna.');continue;}

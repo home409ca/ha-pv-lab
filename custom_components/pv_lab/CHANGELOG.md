@@ -1,3 +1,13 @@
+# 0.15.8
+
+- ML i PV Strings w rankingu: tabela godzinowa i raport używają wspólnego zapisu dostawców i PV Lab, nawet gdy główny raport ma inny czas. Ranking nie dopuszcza prognoz odczytanych po godzinie produkcji. Widoczny czas porównania; pomiary i oryginalne raporty pozostają zachowane.
+- Osobny moduł Pogoda PV: wybór dotychczasowych modeli, promieniowanie i eksperymentalna produkcja. Nowy wspólny wariant jest medianą co najmniej dwóch świeżych krzywych AC; min–maks modeli jest rozrzutem, nie przedziałem prawdopodobieństwa. Wariant jest widoczny także w Prognozach i archiwizowany do porównań z pomiarem. Wpływ na końcową prognozę i Auto: 0%.
+- Pogoda: czytelne nazwy usług wraz z encjami, ukrywanie nieobecnych źródeł w bieżącym zasilaniu i ustawieniach, bez kasowania historii ani wyborów. Brak rozbudowy opadu i pustych rankingów opadu/promieniowania/zachmurzenia. Zachowano wszystkie wcześniej zapisane ustawienia opadu.
+- Spójne odniesienie uczenia weather.pv_lab: domyślnie średnia obu godzinowych temperatur. Brak jednego pomiaru nie staje się średnią z drugiego. Osobne potwierdzenie jakości obu czujników, wybór odniesienia, niezmienione progi dopuszczenia mieszanki. Publikowana prognoza weather.pv_lab jest odtąd archiwizowana do porównania z pomiarem; nie jest własnym źródłem wejściowym.
+- PV Strings: automatyczne wykrywanie jednodniowych encji AC całej instalacji nie myli ich z wielodniową krzywą falownika. Jawne przypisania użytkownika mają pierwszeństwo, niejednoznaczność i niepełne dane nadal są odrzucane.
+- Zakładki wewnętrzne w długich modułach. Raport ma osobne sekcje oceny PV Lab, tabeli, laboratorium i wpływu historii oraz wspólne Szczegóły. Filtry raportu pozostają dostępne; przełączanie nie niszczy formularzy, a ostatnia sekcja jest zapamiętana lokalnie.
+- Zachowano dane, historię, ustawienia, modele użytkownika i retencję. Integracja HACS i karta mają ujednolicony numer; ich logika sterowania pozostaje bez zmian.
+
 # 0.15.7
 
 - Stabilne potwierdzanie zmiany Auto: brak zerowania 30-minutowego oczekiwania przez maszynowe reszty kosztów lub nieistotną zmianę lidera. Dla tej samej energii cykli, pełnego zakupu z sieci i tych samych kosztów po zaokrągleniu do grosza wybieramy wcześniejszy start. Pozostałe porównania ignorują wyłącznie reszty poniżej 0,00000001 zł.

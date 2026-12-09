@@ -1,3 +1,4 @@
+import {modelConsensus} from './model-consensus.mjs';
 import {createHash} from 'node:crypto';
 import {sunPosition} from './time.mjs';
 import {convert} from './weather-data.mjs';
@@ -43,6 +44,6 @@ export class ModelWeatherExperiment{
   }finally{this.busy=false;}
  }
  curves(c,now){if(!this.state.settings.enabled)return {};const key=digest(c.location);return Object.fromEntries(this.state.settings.models.flatMap(id=>{const s=this.state.sources[id];if(!s||s.locationKey!==key||s.at>now||now-s.at>8*H||s.error)return [];const cacheKey=digest([s.digest,c.location,c.strings,c.inverter.limitW,c.historyProfile?.dcFactor,c.historyProfile?.acEfficiency]),cached=this.curveCache.get(id);if(cached?.key!==cacheKey)this.curveCache.set(id,{key:cacheKey,rows:s.rows.map(r=>({start:r.radiationStart,p50:modelPV(r,c)}))});return [[id,{at:s.at,rows:this.curveCache.get(id).rows.filter(r=>r.start>now)}]];}));}
- view(c,now=Date.now()){const curves=this.curves(c,now);return {settings:this.state.settings,busy:this.busy,error:this.error||null,influence:0,models:weatherModels.map(([id,name])=>{const s=this.state.sources[id];return {id,name,at:s?.at??null,error:s?.error??null,selected:this.state.settings.models.includes(id),fresh:!!curves[id],rows:curves[id]?.rows||[],weather:s?.locationKey===digest(c.location)?(s.rows||[]).filter(r=>r.start>=now).map(r=>({start:r.start,values:{temperature:r.values.temperature}})):[]};})};}
+ view(c,now=Date.now()){const curves=this.curves(c,now);return {consensus:modelConsensus(curves,now),settings:this.state.settings,busy:this.busy,error:this.error||null,influence:0,models:weatherModels.map(([id,name])=>{const s=this.state.sources[id];return {id,name,at:s?.at??null,error:s?.error??null,selected:this.state.settings.models.includes(id),fresh:!!curves[id],rows:curves[id]?.rows||[],weather:s?.locationKey===digest(c.location)?(s.rows||[]).filter(r=>r.start>=now).map(r=>({start:r.start,values:{temperature:r.values.temperature,radiation:r.ghi,cloud:r.values.cloud}})):[]};})};}
  async export(){return {state:this.state,snapshots:await this.store.loadJournalSnapshot('weather-model',36500)};}
 }

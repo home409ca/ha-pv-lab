@@ -79,10 +79,10 @@ test('new weather entities are prioritized within the bounded inventory without 
  states.set('weather.imgw_prognoza_podleszany',{attributes:{}});states.set('weather.mielec',{attributes:{}});lab.state.settings.sources['weather.mielec']={enabled:false};
  const list=lab.inventory(states);assert.equal(list.length,12);assert.ok(list.some(s=>s.id==='weather.imgw_prognoza_podleszany'));assert.equal(list.find(s=>s.id==='weather.mielec').enabled,false);
 });
-test('rain discovery chooses total intensity only once, preserves user choices and never sums rain and snow',async()=>{
+test('rain is not auto-configured; existing choices and archives remain unchanged',async()=>{
  const store=new Store(),lab=await new WeatherLab(store).init(t),states=new Map(['sensor.mielec_intensywnosc_opadow','sensor.mielec_opad','sensor.mielec_intensywnosc_opadow_deszczu','sensor.mielec_intensywnosc_opadow_sniegu'].map(id=>[id,{state:'2',attributes:{unit_of_measurement:id==='sensor.mielec_opad'?'mm':'mm/h'},last_reported:new Date(t).toISOString()}]));
  assert.equal(rainInventory(states).filter(s=>s.usable).length,1);await lab.observe(states,{timezone:zone},t);
- assert.equal(lab.state.settings.references.precipitation.entity,'sensor.mielec_intensywnosc_opadow');assert.equal(lab.state.settings.references.precipitation.confirmed,false);
+ assert.equal(lab.state.settings.references.precipitation,undefined);
  delete lab.state.settings.references.precipitation;await lab.save();const restored=await new WeatherLab(store).init(t);await restored.observe(states,{timezone:zone},t);assert.equal(restored.state.settings.references.precipitation,undefined);
  const custom=await new WeatherLab(new Store()).init(t);custom.state.settings.references.precipitation={entity:'sensor.custom',mode:'rate',confirmed:true,kind:'local'};await custom.observe(states,{timezone:zone},t);assert.equal(custom.state.settings.references.precipitation.entity,'sensor.custom');
  const onlyAmount=new Map([['sensor.mielec_opad',{state:'2',attributes:{unit_of_measurement:'mm',state_class:'measurement'}}]]);assert.equal(rainInventory(onlyAmount).some(s=>s.usable),false);

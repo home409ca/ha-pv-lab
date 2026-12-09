@@ -1,8 +1,8 @@
 export const temperatureModes={home:'Czujnik przy domu',parcel:'Paczkomat',mean:'Średnia obu czujników'};
 export function temperatureReferences(settings){
  const home=settings.references?.temperature||{entity:'sensor.temperatura_na_zewnatrz',confirmed:false,kind:'local'},check=settings.checks?.parcelTemperature;
- const parcel={entity:check?.entity||'sensor.parcel_locker_gszv01bapp_temperatura',confirmed:false,kind:'regional',note:check?.note||'Paczkomat około 3 km od domu; odrębne odniesienie pomocnicze.'};
- return {home,parcel,mean:{entity:'średnia: '+home.entity+' + '+parcel.entity,components:[home.entity,parcel.entity],confirmed:false,kind:'regional',note:'Średnia arytmetyczna obu średnich godzinowych; nie jest dodatkowym czujnikiem ani potwierdzeniem temperatury na posesji.'}};
+ const parcel={entity:check?.entity||'sensor.parcel_locker_gszv01bapp_temperatura',confirmed:check?.confirmed===true,kind:'regional',note:check?.note||'Paczkomat około 3 km od domu; odrębne odniesienie pomocnicze.'};
+ return {home,parcel,mean:{entity:'średnia: '+home.entity+' + '+parcel.entity,components:[home.entity,parcel.entity],confirmed:home.confirmed===true&&parcel.confirmed===true,kind:'regional',note:'Średnia arytmetyczna obu średnich godzinowych; nie jest dodatkowym czujnikiem ani potwierdzeniem temperatury na posesji.'}};
 }
 export function weatherMeasurement(day,start,param,ref){
  if(param==='temperature'&&ref.components){

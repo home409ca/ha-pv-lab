@@ -78,7 +78,7 @@ test('missing provider, unequal issue without captured sources, wrong mode/date 
 });
 test('PV Strings display stays hourly in kWh and average W; no data stays missing and toggles only affect visibility',()=>{
  const d=paired(),v={lab_pvstrings:true},a=labSeries(d.forecastLab,date,'rolling','kWh',v,c.timezone),b=labSeries(d.forecastLab,date,'rolling','W',v,c.timezone);assert.equal(a[0].points[0].y,1.05);assert.equal(b[0].points[0].y,1050);assert.equal(labSeries(d.forecastLab,date,'rolling','kWh',{},c.timezone).length,0);
- const r=hourComparison({start:t,end:t+H,providers:[]},{...d,now:t+2*H},[],.5);assert.equal(r.predictions.pvstrings,1.05);assert.equal(r.classes.pvstrings,undefined);assert.equal(r.mlComparable,false);
+ const r=hourComparison({start:t,end:t+H,providers:[]},{...d,now:t+2*H},[],.5);assert.equal(r.predictions.pvstrings,1.05);assert.equal(r.classes.pvstrings,'forecast-best');assert.equal(r.mlComparable,false);
 });
 test('comparison clearly marks a one-day result as insufficient instead of declaring the new source better',()=>{
  const d=paired(),h={esc:String,n:n=>Number.isFinite(n)?String(n):'—',name:String,card:(a,b,c)=>a+b+c};const html=comparisonOverview(d,h,date,date);assert.match(html,/Porównanie z PV Strings — tylko wspólny okres/);assert.match(html,/Mała próba — bez wniosku o przewadze/);assert.match(html,/1 wspólnych godzin/);assert.match(html,/Solcast|solcast/);

@@ -1,8 +1,8 @@
 # PV Lab — pełna instrukcja użytkownika
 
-<!-- pv-lab-manual-version: 0.15.7 -->
+<!-- pv-lab-manual-version: 0.15.8 -->
 
-**Wersja aplikacji i instrukcji: 0.15.7.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
+**Wersja aplikacji i instrukcji: 0.15.8.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
 
 ## 1. Cel i zasada działania
 
@@ -23,7 +23,7 @@ PV Lab tworzy jedną prognozę produkcji AC z prognoz dostawców, pomiarów i hi
 | Raport porównań | Ocenia wcześniejsze wyniki, nie zmienia przeszłości. |
 | Kontrola wykonania PV przed startem planu | Ostrożny scenariusz tylko do przeplanowania zatwierdzonych elastycznych cykli. Nie zmienia głównej prognozy, Energii ani uczenia. |
 | Profile urządzeń, zużycie domu, ceny | Zmieniają rekomendacje uruchomienia, nie produkcję PV. |
-| Pogoda PV Lab i jej laboratorium | Osobna encja weather i ocena pogody; bez automatycznej zmiany danych PV, ML i Auto. |
+| Pogoda / Pogoda PV | Osobna pogoda HA oraz modele produkcji. Nowa mediana modeli jest eksperymentalna, z wpływem 0% na końcową prognozę i Auto. |
 | PV Strings — eksperyment AC | Oryginalna krzywa AC wyłącznie do porównań: 0% wpływu na produkcję końcową, uczenie głównego modelu, Energię, planowanie i Auto. |
 | Laboratorium prognozy — ML i cztery etapy | Wyłącznie obserwacja: 0% wpływu na wynik, Energię, planowanie i Auto. |
 | Analiza AI | Wyłącznie raport doradczy; nie zmienia żadnych obliczeń ani urządzeń. |
@@ -1261,9 +1261,9 @@ Domyślnie przygotowane są:
 | Wilgotność | sensor.parcel_locker_gszv01bapp_wilgotnosc | Regionalny pomiar pomocniczy. |
 | Ciśnienie | sensor.parcel_locker_gszv01bapp_cisnienie | Regionalny pomiar pomocniczy; trzeba sprawdzić jednostkę i redukcję do poziomu morza. |
 
-Wszystkie te punkty są początkowo niesprawdzone. Ich obserwacje mogą być zapisywane i porównywane opisowo, ale nie uczą wag i korekt ani nie potwierdzają zwycięzcy. Zaznaczenie „Sprawdzony montaż i jednostki” jest potwierdzeniem jakości pomiaru, nie przełącznikiem zwiększającym liczebność. Czujnik temperatury do oceny pogody powinien reprezentować temperaturę powietrza w odpowiedniej osłonie i bez wpływu promieniowania słonecznego. Różnica paczkomat minus dom nie mówi samodzielnie, który czujnik jest błędny. Ciśnienia rzeczywistego nie porównuj ze zredukowanym bez zgodnej podstawy.
+Wszystkie te punkty są początkowo niesprawdzone. Od 0.15.8 odniesienie uczenia temperatury wybierasz wspólnie dla publikacji; domyślnie jest to średnia godzinowa obu czujników. Szczegóły rozdział 48. Ich obserwacje mogą być zapisywane i porównywane opisowo, ale nie uczą wag i korekt ani nie potwierdzają zwycięzcy. Zaznaczenie „Sprawdzony montaż i jednostki” jest potwierdzeniem jakości pomiaru, nie przełącznikiem zwiększającym liczebność. Czujnik temperatury do oceny pogody powinien reprezentować temperaturę powietrza w odpowiedniej osłonie i bez wpływu promieniowania słonecznego. Różnica paczkomat minus dom nie mówi samodzielnie, który czujnik jest błędny. Ciśnienia rzeczywistego nie porównuj ze zredukowanym bez zgodnej podstawy.
 
-Punktowe temperatury, wilgotność, ciśnienie i kierunek są porównywane z pierwszym świeżym odczytem do pięciu minut po pełnej godzinie. To dopuszczona tolerancja czasowa, nie idealny pomiar dokładnie w chwili prognozy. Główne odczyty muszą mieć raport HA nie starszy niż pięć minut; drugi czujnik temperatury do porównania może mieć do 15 minut. Raport HA nie zawsze potwierdza fizyczny czas pomiaru zewnętrznej stacji — sprawdź atrybuty integracji przed uznaniem jej za wzorzec.
+Starsze punktowe temperatury, wilgotność, ciśnienie i kierunek były porównywane z pierwszym świeżym odczytem do pięciu minut po pełnej godzinie. To dopuszczona tolerancja czasowa, nie idealny pomiar dokładnie w chwili prognozy. Główne odczyty muszą mieć raport HA nie starszy niż pięć minut; drugi czujnik temperatury do porównania może mieć do 15 minut. Raport HA nie zawsze potwierdza fizyczny czas pomiaru zewnętrznej stacji — sprawdź atrybuty integracji przed uznaniem jej za wzorzec.
 
 Opad jest integrowany z natężenia mm/h albo liczony z przyrostu licznika mm; spadek licznika nie jest ujemnym deszczem. Promieniowanie jest średnią z przedziału, a nie jednym odczytem. Dla obu potrzebujemy pokrycia co najmniej 95% godziny i przerw nie większych niż pięć minut. Restart lub brak sensora może pozostawić lukę; nie uzupełniamy jej zerem. Nie mamy obecnie wskazanego deszczomierza ani pyranometru. Produkcja PV nie jest bezpośrednim pomiarem promieniowania ani zachmurzenia.
 
@@ -1591,7 +1591,7 @@ Wariant memory jest zapisywany przed produkcją i oceniany później na dokładn
 
 ### 37.3. Bezpośrednie modele Open-Meteo
 
-W Pogodzie otwórz Eksperymenty z modelami pogody. Pobieranie jest domyślnie wyłączone. Zaznacz Pobieraj modele bezpośrednio z Open-Meteo, wybierz modele i zapisz. Początkowo zaznaczone są ECMWF IFS 0,25°, NOAA GFS Global i DWD ICON Seamless. Możesz wybrać także Météo-France Seamless, UK Met Office Seamless i ECMWF AIFS 0,25°. Nie jest to sześć nowych encji weather HA ani włączenie tych źródeł do publikowanej mieszanki.
+W Pogoda PV otwórz zakładkę Modele i promieniowanie (od 0.15.8). Pobieranie jest domyślnie wyłączone. Zaznacz Pobieraj modele bezpośrednio z Open-Meteo, wybierz modele i zapisz. Początkowo zaznaczone są ECMWF IFS 0,25°, NOAA GFS Global i DWD ICON Seamless. Możesz wybrać także Météo-France Seamless, UK Met Office Seamless i ECMWF AIFS 0,25°. Nie jest to sześć nowych encji weather HA ani włączenie tych źródeł do publikowanej mieszanki. Od 0.15.8 wspólna mediana krzywych produkcji jest osobnym eksperymentem opisanym w rozdziale 48.
 
 Po włączeniu aplikacja wysyła lokalizację instalacji do stałego adresu api.open-meteo.com/v1/forecast. Bez klucza API dla zastosowania domowego, zgodnie z aktualnymi warunkami Open-Meteo. Źródła i licencja CC BY 4.0 są podlinkowane na ekranie. Odczyt następuje co 6 godzin, z limitem czasu 15 sekund na model i niezależną obsługą błędów. Ręczne zapisanie wyboru pozwala ponowić próbę. Harmonogram kolejnej próby jest zachowany po restarcie.
 
@@ -1791,7 +1791,7 @@ W Prognoza a produkcja → Czy PV Lab poprawia wynik? porównanie bez ML nadal u
 
 Pod rankingiem jest liczba zapisów ML z pomiarem, zgodnych zapisów z kompletem źródeł oraz zapisów z innym momentem wydania. Początkowa liczba wspólnych godzin może spaść po usunięciu nieporównywalnych połączeń. Nie oznacza to utraty historii. Laboratorium nadal pozwala porównać ML z jego własnym równocześnie zapisanym baseline PV Lab. Ranking z dostawcami korzysta z ostatnich 7 dni szczegółów godzinowych raportu; dotychczasowa retencja nie zmienia się.
 
-Tabela Prognoza godzina po godzinie i tabela głównego raportu nadal pokazują wcześniejsze prognozy ML. Jeśli są z innego momentu niż pozostałe wyświetlane kolumny, ML dostaje opis Inny moment zapisu — poza rankingiem, bez koloru zwycięzcy i bez udziału w wyborze najniższego błędu tej godziny. Wykresy zachowują oryginalne wersje i czasy dostępne w opisach punktów.
+Tabela Prognoza godzina po godzinie i tabela głównego raportu nadal pokazują wcześniejsze prognozy ML. Jeśli archiwum eksperymentów zawiera wspólny zapis dostawców i PV Lab, tabela godzinowa wykorzystuje ten zapis dla całego porównania, z czasem widocznym w ostatniej kolumnie. Inny czas głównego raportu nie wyklucza wtedy ML. Bez zgodnej podstawy eksperyment pozostaje poza rankingiem z podaniem obu czasów. Wykresy zachowują oryginalne wersje i czasy dostępne w opisach punktów.
 
 Prognoza na jutro i prognoza bieżąca nadal mają osobne rankingi. Kara za zawyżenie pozostaje 100%, za niedoszacowanie domyślnie 50%. Zmiana oceny na ekranie nie zmienia wag modelu. ML i eksperymenty nadal mają 0% udziału w końcowej prognozie, Energii oraz Auto.
 
@@ -1802,7 +1802,7 @@ W szczegółowym porównaniu wybranego zakresu błąd sumy dobowej liczymy z fak
 Nie modyfikujemy dawnych prognoz ani ustawień retencji, taryf, planów i profili urządzeń. Dawne model.scores, commonScores i archiwalne podsumowania pozostają zachowane; nowa kwalifikacja obowiązuje kolejne sprawdzane przedziały. Do ukończenia pozostaje czytelniejsze podsumowanie dni: produkcja, zużycie domu, dostępna nadwyżka, niepewność i wynik rzeczywisty w jednym widoku.
 
 
-## 43. Energia dzień po dniu (0.15.7)
+## 43. Energia dzień po dniu (0.15.8)
 
 ### 43.1. Ten sam okres dla PV, domu i nadwyżki
 
@@ -1941,3 +1941,62 @@ Planowanie zużycia → Historia decyzji Auto pokazuje od kiedy trwa potwierdzan
 W istniejących rekordach autoHistory i dashboardState.execution.lastCheck dochodzą metadane confirmation, bestAvailable oraz retainedCandidate. Dotychczasowy eksport kopii obejmuje je tak samo jak widoczne na ekranie koszty, statusy i procent wykonania produkcji. Nie trzeba osobno dostarczać zrzutów tych samych widoków, jeżeli przesłano pełną kopię. Stare decyzje pozostają zapisane ze swoją wersją polityki; nie poprawiamy historii po fakcie. Zasady kompresji i retencji pozostają zachowane.
 
 Zmiana dotyczy podejmowania i potwierdzania decyzji wykonania, bez nowego modelu prognozy PV, zmiany taryf lub ingerencji w pracujący cykl. Pomiary rzeczywistego kosztu są nadal rozliczane po zakończeniu cyklu i zamknięciu wymaganych godzin. Odtworzenie wcześniejszych decyzji z zapisanych prognoz nie jest pomiarem rzeczywistej oszczędności.
+
+## 47. Wspólny zapis ML w tabeli godzinowej (0.15.8)
+
+Tabela Prognoza godzina po godzinie wykorzystuje tę samą kwalifikację wspólnego zapisu co osobne porównania z ML i PV Strings. Różnica między at głównego raportu i issuedAt laboratorium nie wyklucza eksperymentu, jeśli istnieją zachowane providerPredictions i baseline dostępne w momencie issuedAt sprzed początku ocenianej godziny. Nie wystarczy sama zgodność godziny produkcji.
+
+Dla zakończonej godziny z pełnym wspólnym zapisem wszystkie pokazane prognozy dostawców i PV Lab pochodzą z archiwum eksperymentów. Pomiar rzeczywisty nadal pochodzi z raportu zakończonej godziny. Kolumna Pokrycie / wersja pokazuje czas wspólnego zapisu. Wartości mogą różnić się od głównej tabeli raportów, której pierwotna wersja pozostaje nienaruszona. Ranking stosuje te same kary za zawyżenie i niedoszacowanie; status eksperymentalny nie jest wykluczeniem. ML i PV Strings mają niezależną kwalifikację dostępności. Nie wprowadzamy tolerancji czasowej ani nie uzupełniamy prognoz późniejszym odczytem. Starszy zapis bez zachowanych dostawców jest dopuszczany wyłącznie przy identycznym czasie głównego raportu.
+
+Przy braku wspólnej podstawy pozostają oryginalne wartości i opis z oboma czasami; bez koloru zwycięzcy dla nieporównywalnego eksperymentu. Godziny trwające i przyszłe nie są oceniane. Zmiana dotyczy prezentacji i rankingu godzinowego, bez wpływu na uczenie, końcową prognozę, Energię, planowanie, Auto, historię lub retencję. Podział Pogoda / Pogoda PV oraz pozostałe zmiany tego wydania opisano w rozdziale 48.
+
+<!-- tab:weatherpv -->
+## 48. Pogoda, Pogoda PV i zakładki (0.15.8)
+
+### 48.1. Trzy osobne zadania
+
+Pogoda porównuje meteorologiczne prognozy i pomiary, z naciskiem na temperaturę, oraz publikuje weather.pv_lab do HA. Pogoda PV zbiera istniejące bezpośrednie modele Open-Meteo, pokazuje ich promieniowanie GHI i przeliczenie na energię instalacji. Prognozy zachowują dotychczasowych dostawców i pokazują nową własną prognozę PV jako osobny wariant. Pobieranie i archiwum modeli pozostają wspólne; nie dublujemy zapisów ani zapytań. Nie przenosimy wag rankingu temperatury na promieniowanie. weather.pv_lab nie jest automatycznie podpinane do ML, wykrywania śniegu, końcowej prognozy lub Auto.
+
+W Pogoda PV ustawienia modeli zachowują dotychczasowy wybór oraz przełącznik enabled. Nie ograniczamy wcześniej wybranych sześciu modeli do trzech. Promieniowanie i energia mają osobne osie i jednostki: W/m² oraz kWh. Modele udostępniają różne przyszłe horyzonty; kreska i brak wariantu nie są zerem.
+
+### 48.2. Własna prognoza PV
+
+model_consensus jest medianą godzinowej energii AC istniejących modeli obliczonych dla geometrii instalacji, współczynników i limitu falownika. Potrzeba minimum dwóch poprawnych, świeżych krzywych w tej samej godzinie; źródła starsze niż 8 godzin, przyszłe daty odczytu, błędy lub inna lokalizacja nie są używane. Dla parzystej liczby modeli bierzemy średnią dwóch środkowych wartości. Nie stosujemy dodatkowej kalibracji, modelu temperatury paneli ani kolejnego mnożnika cienia. To nowy wariant kontrolny, nie dowód lepszej prognozy. Model może być nadmiernie optymistyczny zimą i przy zasłonięciu paneli.
+
+Minimum i maksimum modeli stanowią rozrzut, bez deklaracji P10/P90 lub procentu pewności. Modele mogą być zależne. Tabela pokazuje ich nazwy w każdej godzinie, a suma obejmuje wyłącznie pokazane przyszłe godziny: nie udaje pełnej dzisiejszej produkcji. Dzień można przełączyć. Wynik jest widoczny w Prognozach, tabeli godzinowej oraz jako przełączana linia Własna prognoza PV — mediana modeli. Historia jest zapisywana w istniejących lab-day i oceniana na późniejszym pomiarze wraz ze współczesnym baseline PV Lab. Nie tworzymy dawnych konsensusów z późniejszych modeli.
+
+Pogoda PV → Trafność pokazuje MAE każdej metody oraz baseline na jej wspólnych godzinach. Różne liczby godzin oznaczają różne próby, więc tabela nie jest jednym rankingiem modeli. W raporcie pozostaje wybór wyprzedzenia. Wpływ model_consensus, pozostałych modeli, ML i PV Strings na końcową prognozę, Energię, planowanie, uczenie głównego modelu oraz Auto nadal wynosi 0%.
+
+### 48.3. Odniesienie i publikacja pogody
+
+weather-lab.json zachowuje dotychczasowe źródła, references, checks i publish. Nowe temperatureReference przyjmuje mean (domyślnie), home lub parcel. Potwierdzenie jakości paczkomatu jest osobną właściwością checks.parcelTemperature.confirmed; nie włączamy jej automatycznie. Średnia jest potwierdzona do uczenia wyłącznie, gdy oba źródła są potwierdzone. Pomiary muszą dotyczyć tej samej zakończonej rzeczywistej godziny i mieć podstawę hourly_mean. Brak jednego z nich pozostawia brak średniej, bez zastępowania zerem lub drugim czujnikiem. Ich zgodność nie dowodzi prawidłowego montażu.
+
+Nowe oczekujące oceny uczące wybór źródła, wagi i korekty temperatury rozliczamy według wybranego odniesienia z już istniejącego archiwum godzinowych pomiarów HA. Nie zależą od trafienia odczytem w pierwsze pięć minut godziny. Na opóźniony pomiar czekamy do ośmiu dni. Definicja odniesienia ma nowy kontekst ocen; wcześniejsze prognozy, oceny i czujniki nie są nadpisywane lub kasowane. Pierwsze nowe oceny mogą więc mieć małą próbę. Minimum 100 wspólnych godzin i 14 dni, zweryfikowany pomiar, poprawa MAE co najmniej 2% i test różnicy pełnymi dniami nadal warunkują dopuszczenie mieszanki. Wybrane publish jest zachowane — single nie jest potajemnie zmieniane na weighted.
+
+Historyczny podgląd pozwala niezależnie wybrać dom, paczkomat lub średnią. Potwierdzenie do uczenia i zwykłe oglądanie różnic to osobne czynności. Bieżące warunki encji HA pozostają aktualnym odczytem źródłowej usługi; dla home można użyć potwierdzonego świeżego lokalnego pomiaru. Nie przedstawiamy średniej zakończonej godziny jako bieżącej temperatury. Ustawione średnie/parcel dotyczą oceny i prognozy przyszłości.
+
+Publikowana po odczycie prognoza jest odtąd zapisywana jako derived.pv_lab w dzienniku weather-forecast oraz w istniejącym kalendarzu pogody. Archiwum zawiera wartości i wybrane metody; identyczna krzywa ma odwołanie zamiast kopii. Porównanie Prognoza a pomiar może dzięki temu oceniać rzeczywiście opublikowany wynik, od momentu nowej archiwizacji. Nie tworzymy go dla dawnych dni. derived.pv_lab nie jest wejściem uczenia ani kolejnym niezależnym dostawcą; to ocena wyniku aplikacji. Podane nowe issuedAt dotyczy obliczenia tej mieszanki, nie wydania zewnętrznego modelu meteorologicznego.
+
+### 48.4. Źródła i uproszczenie
+
+Źródła pokazują nazwę usługi wraz z pełnym identyfikatorem encji. Potwierdzona platforma z rejestru HA ma pierwszeństwo; znane nazwy użytkownika to weather.dom (Open-Meteo), weather.dom_2 (Gismeteo), weather.openweathermap, weather.pirateweather oraz weather.imgw_prognoza_podleszany. Model meteorologiczny pozostaje osobną informacją: sama usługa lub nazwa encji go nie potwierdza. Modele bezpośrednie mają pełne nazwy i model.*.
+
+Nieobecna encja jest ukryta w bieżących źródłach i wyłączona z bieżącego zasilania mieszanki, także zanim wygasłby jej bufor dwóch godzin. Po powrocie jest ponownie wykrywana i odczytywana z zachowaniem wcześniejszych ustawień. Wcześniejsza wyłączona encja nie włącza się samoczynnie. Historia nadal pokazuje oryginalne źródła, które faktycznie wydały dawną prognozę. Zapis formularza zachowuje również ustawienia niewidocznych źródeł i parametrów. Przy nieobecnym fallback zachowujemy jego identyfikator, dopóki użytkownik nie wybierze innego.
+
+Nie rozwijamy agregacji 10-minutowego opadu IMGW. Usunięto automatyczne dopisywanie czujnika opadu do konfiguracji oraz panel namawiający do jego użycia. Zapisane wcześniej ustawienia, pomiary i obsługa ręcznie skonfigurowanego licznika/natężenia pozostają zachowane. Główne listy parametrów nie pokazują opadu; zachmurzenie i promieniowanie są pokazywane do oceny dopiero po skonfigurowaniu potwierdzonego odniesienia. Surowe prognozy tych parametrów nadal są archiwizowane i używane przez dotychczasowe eksperymenty. Nie dodano deszczomierza z paczkomatu ani sumowania Tarnowa z Mielcem.
+
+### 48.5. Zakładki wewnętrzne
+
+Długie moduły dzielą istniejące karty na zakładki, bez powielania formularzy i pobierania danych. Prognoza a produkcja ma Ocena PV Lab, Prognoza a produkcja, Laboratorium, Wpływ historii oraz Szczegóły. Ostatnia grupa obejmuje korektę na jutro, szczegółowe porównanie i historię bez dodatkowej bazy. Filtry zakresu i trybu są ponad zakładkami, wspólne dla całego raportu. Pierwotne dane statystyczne i algorytmy kosztów pozostają te same.
+
+Analogiczne grupy są w Prognozach, Pogodzie, Pogodzie PV oraz dłuższych widokach planowania, paneli, profili, potencjału, ustawień, importu, historii, źródeł, napięć i plików, jeśli rzeczywiście mają co najmniej dwie różne grupy. Krótki moduł nie dostaje pustych zakładek. Przełączanie ukrywa istniejące elementy zamiast usuwać je z DOM, więc nie niszczy pól ani ich identyfikatorów. Ostatni wybór jest pamiętany w przeglądarce, niezależnie od konfiguracji HA. Bez localStorage nadal działa. Klawisze lewo/prawo przełączają sekcje; na telefonie pasek jest przewijany poziomo. Niezapisane formularze nadal blokują automatyczne odświeżanie; zmiana modułu nadal ostrzega o ich porzuceniu.
+
+### 48.6. PV Strings i zgodność zapisów
+
+Automatyczny wybór PV Strings rozpoznaje jednodniową krzywą AC całej instalacji z metadanymi partial, zamiast mylić ją z wielodniowym Remaining AC forecast samego falownika. Każdy punkt automatycznie wybieranej krzywej musi należeć do właściwej daty lokalnej. Wszystkie dotychczasowe warunki AC, kompletności, świeżości, limitu i jednostki nadal obowiązują. Dwie zgodne instalacje nadal wymagają jawnego wskazania; nie wybieramy pierwszej. Jawne todayEntity i tomorrowEntity nie są nadpisywane. Dla używanej instalacji właściwe encje to sensor.pv_strings_forecast_ac_today i sensor.pv_strings_forecast_ac_tomorrow. Nie wpisujemy ich w ciemno innym użytkownikom.
+
+Tabela godzinowa i godzinowy raport mogą użyć oryginalnych providerPredictions oraz baseline zapisanych wraz z ML, PV Strings lub nową medianą modeli. Pokazują wówczas wspólne wartości dostępne w tej samej chwili, z oznaczeniem czasu. Starsze bezpośrednie raporty pozostają niezmienione. Wersja PV Lab przed historią jest pusta, jeśli nie istnieje dla tej wspólnej chwili. Wpływ historii i podsumowania pełnej historii nadal liczą oryginalne raporty. Nie dopuszczamy późniejszych prognoz tylko dlatego, że pasuje data lub godzina. Różnice momentów bez wspólnego archiwum pozostają jawne. Indeks porównań jest budowany raz na tabelę, bez powtarzania przeszukiwania całej historii dla każdego wiersza.
+
+### 48.7. Zachowanie danych i granice aktualizacji
+
+Żadne archiwum, próbka, profil urządzenia, ustawienie taryfy, harmonogram ani wybór modeli nie jest usuwany. Istniejące pliki i zasady retencji pozostają takie same. Nowa mediana i publikowana pogoda dodają wpisy do istniejących kompresowanych archiwów, bez osobnej bazy i zależności. Nie wprowadzamy nowych poleceń switchy ani zmiany progów Auto. Integracja HACS i karta mają zgodny numer 0.15.8; ich logika działania nie zmienia się. Aktualizacja z 0.15.7 obejmuje tylko zmienione i nowe pliki.
