@@ -1,8 +1,8 @@
 # PV Lab — pełna instrukcja użytkownika
 
-<!-- pv-lab-manual-version: 0.15.10 -->
+<!-- pv-lab-manual-version: 0.15.11 -->
 
-**Wersja aplikacji i instrukcji: 0.15.10.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
+**Wersja aplikacji i instrukcji: 0.15.11.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
 
 ## 1. Cel i zasada działania
 
@@ -869,7 +869,7 @@ W HA `.storage/pv_lab_execution_<entry_id>` jest osobnym trwałym rejestrem zega
 
 ## Karta i obciążenie domu — zmiany 0.9.4
 
-W rozwijanej liście karty, po maksymalnie trzech głównych propozycjach, domyślnie zawsze pokazujemy osobno wariant **Start tania strefa** i **Start szczyt PV** dla wybranych dni. Mają te same profile, cenę, bilansowanie i ograniczenia co aplikacja i uczestniczą w jej dotychczasowym wyborze harmonogramu. Nie są sztucznie wstawiane na początek rankingu. Można je zatwierdzić bezpośrednio z karty. Miniony termin, niepełny plan lub brak prognozy ma opis przyczyny i nieaktywny przycisk zatwierdzenia. Pozostają widoczne również przy samym zasilaniu z sieci, ponieważ są dodatkowymi porównaniami na życzenie. Przy dwóch dniach wariantów jest po dwa na każdy dzień. `max_plans` dotyczy tylko głównych propozycji; Porównania są zawsze widoczne po rozwinięciu listy, także gdy `max_plans` ogranicza liczbę zwykłych propozycji. Dawny parametr `show_reference_plans` pozostaje akceptowany dla zgodności; również `false` nie ukrywa już tych porównań. Zatwierdzony wariant pozostaje widoczny po zwinięciu listy.
+W rozwijanej liście karty, po maksymalnie trzech głównych propozycjach, domyślnie zawsze pokazujemy osobno wariant **Start tania strefa** i **Start szczyt PV** dla wybranych dni. Mają te same profile, cenę, bilansowanie i ograniczenia co aplikacja i uczestniczą w jej dotychczasowym wyborze harmonogramu. Nie są sztucznie wstawiane na początek rankingu. Można je zatwierdzić bezpośrednio z karty. Miniony termin, niepełny plan lub brak prognozy ma opis przyczyny i nieaktywny przycisk zatwierdzenia. Pozostają widoczne również przy samym zasilaniu z sieci, ponieważ są dodatkowymi porównaniami na życzenie. Przy dwóch dniach wariantów jest po dwa na każdy dzień. `max_plans` dotyczy tylko głównych propozycji; Domyślnie porównania są widoczne po rozwinięciu listy, także gdy `max_plans` ogranicza liczbę zwykłych propozycji. Można je ukryć w edytorze karty. Od 0.15.11 `show_reference_plans: false` ukrywa porównania, a `show_now_plan`, `show_cheap_plan` i `show_peak_plan` pozwalają wybrać ich rodzaje. Zatwierdzony wariant nadal pozostaje widoczny. Zatwierdzony wariant pozostaje widoczny po zwinięciu listy.
 
 Po rozwinięciu „?” opcja `show_plan_chart: true` pokazuje prosty wykres PV, domu (w tym wcześniej trwających cykli) i nowych cykli, w kWh na 15 minut, przed bilansowaniem. Domyślnie wykres jest włączony; jawne `show_plan_chart: false` w YAML nadal go ukrywa. Wykres pochodzi z obliczenia zatwierdzenia lub ostatniej kontroli, z widoczną datą prognozy; nie jest pomiarem wykonania. Dla dawnego planu bez zapisanych punktów pokazujemy brak wykresu. Pełne dane pozostają w aplikacji.
 
@@ -939,7 +939,7 @@ layout: compact
 # Liczba głównych propozycji: 1–3.
 # Nazwane porównania są dodatkowe i zawsze dostępne po rozwinięciu.
 max_plans: 3
-# Zgodność ze starszym YAML; false też nie ukrywa porównań.
+# Od 0.15.11 false ukrywa dodatkowe porównania.
 show_reference_plans: true
 
 show_energy_bar: true
@@ -2048,3 +2048,83 @@ Nowa wartość unloadBy w wierszu pralki jest niezależna od dotychczasowego fin
 Karta przekazuje washer_finish_by w zapytaniu HA, Auto zachowuje ją w przygotowaniu i obserwacji ciągłej, a silnik przelicza ją na finishWindows dla rzeczywistej długości profilu. Zmiana na karcie dotyczy jej planu i nie nadpisuje po cichu ustawień aplikacji. Godzinę w Planowaniu zużycia można zapisać jako ustawienie domyślne. Nowe pole domyślnie jest puste, bez ograniczenia; aktywne dawne plany zachowują poprzednie zasady. Historia, zapisane profile, odczyty, taryfa i retencja nie zmieniają się.
 
 Wymagana jest aktualizacja aplikacji i integracji HACS, ponieważ zmienił się kontrakt zapytań karty. Po aktualizacji integracji zrestartuj Home Assistant, a potem odśwież dashboard. Nie wystarczy podmiana samego JavaScript przy starej integracji. Karta sprawdza również obsługę pola przez aplikację i blokuje użycie nowego ograniczenia ze starym serwerem, zamiast pozwalać na ciche pominięcie terminu. Integracja, aplikacja, karta i instrukcja mają numer 0.15.10.
+
+## 51. Elastyczna karta i edytor w Home Assistant (0.15.11)
+
+### 51.1. Gdzie zmieniać wygląd bez YAML
+
+Wejdź na dashboard HA, wybierz Edytuj dashboard, następnie Edytuj przy karcie Zaplanuj uruchomienie. Otwórz edytor wizualny/Pokaż edytor wizualny, jeśli dotychczas widzisz kod YAML. Formularz ma sekcje Podstawowe, Wygląd i kolory, Programy i liczba cykli, Zakończenie prania, Plany i porównania oraz Szczegóły i widoczność. Rozwiń potrzebną sekcję. Zmiany zobaczysz w podglądzie, a zapiszesz standardowym przyciskiem Zapisz w HA. Nie ma drugiego osobnego przycisku zapisu w formularzu.
+
+Edytor zmienia konfigurację tej konkretnej karty na dashboardzie. Nie zmienia ustawień taryfy, profili, Auto ani prognozy w aplikacji. Inna karta może mieć inny wygląd. Zachowuje typ karty, wybór integracji, warunki widoczności HA, grid_options i pozostałe nieznane pola YAML oraz niezmienione ustawienia zagnieżdżone. Przy jednej integracji pole Instalacja może pozostać puste; edytor podpowiada aktualnie dostępne identyfikatory po jednym odczycie listy integracji. Brak połączenia nie usuwa wpisanego identyfikatora.
+
+Wybór kolorów, odstępów i układu nie wysyła poleceń switchy. Podgląd oznaczony przez HA jako preview blokuje akcje planowania, zatwierdzania, anulowania, zmiany trybu i Auto; służy wyłącznie ocenie wyglądu. Możesz lokalnie rozwinąć pole godziny i sprawdzić jego obsługę. Faktyczne uruchomienia zatwierdzasz po zakończeniu edycji.
+
+### 51.2. Sposób i miejsce wyboru godziny to dwie osobne opcje
+
+washer_finish_style wybiera sposób: compact — mały przycisk z edytorem −/+ co pół godziny i Gotowe; chips — szybkie godziny 14:00, 16:00, 18:00, 20:00 oraz Inna i Bez limitu; slider — suwak co 30 minut; select — lista całej doby; input — wpisanie godziny lub natywny selektor przeglądarki. Wpisanie 16:15 nie jest zaokrąglane po cichu: karta prosi o godzinę co pół godziny. Wszystkie sposoby wysyłają tę samą wartość washer_finish_by i zachowują dotychczasową logikę 16:00 → koniec 13:00–16:00.
+
+washer_finish_position niezależnie wybiera położenie: program — w rozwijanych ustawieniach programu pralki; below_devices — pod urządzeniami; below_programs — pod programami; below_controls — pod dniami i przyciskami planowania. Działa każde z 20 połączeń sposobu i miejsca. Gdy ukryto wybór programów, położenie program nadal ma własną rozwijaną sekcję dla czasu, żeby nie zgubić dostępu do ograniczenia. Alias washer_finish_style: program jest akceptowany jako suwak przy programie, lecz formularz zapisuje już oddzielne opcje.
+
+Domyślnie używamy compact i below_programs. Pole znika, kiedy pralka nie jest wybrana. Pokazuje się także przy aktywnym Auto przygotowującym oba urządzenia, Auto ciągłym obserwującym wyłączenie pralki oraz aktywnym planie z pralką. Przy już aktywnym planie pozostaje zablokowane do edycji; aby zmienić ograniczenie, anuluj plan i przelicz ponownie. show_washer_finish: false ukrywa kontrolkę, lecz nie usuwa zapisanej godziny ani ograniczenia. Zmiana wariantu, miejsca lub wyglądu nie zeruje godziny. Ręczne Bez limitu jest jedyną akcją, która czyści nową godzinę.
+
+Podgląd −/+ jest roboczy aż do Gotowe; nie oznacza jeszcze zmiany planu. Suwak zapisuje nową godzinę po zakończeniu zmiany, dzięki czemu nie przebudowuje całej karty przy każdym przesunięciu palca. Mała etykieta aktualizuje się w trakcie przesuwania. Kontrolki są blokowane podczas Auto, wysyłania zapytania i aktywnego wykonania; blokada nie jest nadpisywana przez ogólną obsługę pól.
+
+### 51.3. Pozostałe opcje wyglądu
+
+Układ compact/full, nagłówek, wszystkie dotychczasowe opcje programów, domyślne liczby cykli, kolory oraz wysokość przycisków pozostają dostępne. show_unselected_programs domyślnie false pokazuje programy tylko wybranych urządzeń. show_program_variants nadal może wyłączyć je całkowicie. Istniejące profile i warianty nie są kasowane przez ukrywanie.
+
+card_style ma warianty standard — obramowane plany, soft — delikatne tło, minimal — proste separatory. card_padding ustala odstępy, a card_radius zaokrąglenie całej karty. Niepowiększone wartości pełnego układu zachowują dotychczasowe 20 px, kompaktowego 12 px. show_mode_labels, show_hints i show_execution_history kontrolują dodatkowe opisy i historię ostatniego procesu. Błędy, stan wykonania i komunikaty przygotowania Auto pozostają widoczne.
+
+show_reference_plans od 0.15.11 rzeczywiście ukrywa dodatkowe porównania. show_now_plan, show_cheap_plan i show_peak_plan wybierają konkretne rodzaje. Dotychczas domyślnie porównania zawsze były widoczne; wszystkie cztery przełączniki nadal domyślnie true. max_plans dotyczy głównych propozycji, nie porównań. alternatives_expanded pozwala od razu rozwinąć dodatkowe plany. Ukrywanie dotyczy widoku, bez zmiany obliczeń lub sortowania aplikacji. Zatwierdzony wariant pozostaje widoczny, nawet jeśli wyłączono jego kategorię.
+
+show_auto_button ukrywa nieaktywny przycisk Auto. Jeżeli Auto już działa, przycisk oraz anulowanie nadal są widoczne, by nie pozbawić użytkownika kontroli. Ukrywanie szczegółów lub zmiana wyglądu nie anuluje wykonania i nie zmienia kłódki. Zmiana entry_id przestawia wyłącznie oglądaną integrację — plan poprzedniej instalacji nie jest automatycznie anulowany.
+
+### 51.4. Pełny przykład YAML
+
+Możesz nadal używać YAML. Ten sam zestaw opcji obsługuje formularz; definicja i walidacja są wspólne. Konfiguracja jest również w CARD-CONFIG-0.15.11.yaml w paczce.
+
+```yaml
+type: custom:pv-lab-plan-card
+title: "Zaplanuj uruchomienie"
+# entry_id: "identyfikator integracji — przy jednej nie jest wymagany"
+layout: "compact"
+show_header: true
+max_plans: 3
+show_energy_bar: true
+show_pv_surplus: true
+show_details: true
+show_program_variants: true
+show_program_in_device: false
+show_program_duration: true
+show_program_energy: true
+program_variants_style: "buttons"
+program_variants_position: "below_devices"
+show_reference_plans: true
+show_plan_chart: true
+default_cycles:
+  zmywarka: 0
+  pralka: 0
+device_button_height: 36
+device_color: "#85b866"
+auto_color: "#b992df"
+auto_active_color: "#b992df"
+washer_finish_style: "compact"
+washer_finish_position: "below_programs"
+show_washer_finish: true
+show_unselected_programs: false
+card_style: "standard"
+card_padding: 12
+card_radius: 12
+show_auto_button: true
+show_mode_labels: true
+show_hints: true
+show_execution_history: true
+alternatives_expanded: false
+show_now_plan: true
+show_cheap_plan: true
+show_peak_plan: true
+```
+
+### 51.5. Aktualizacja i zgodność
+
+Zaktualizuj aplikację i integrację HACS z paczki 0.15.11, zrestartuj HA i odśwież dashboard. Nowe card-config.js, laundry-controls.js i pv-lab-plan-card-editor.js są częścią integracji i muszą być w tym samym katalogu www co karta. Nie trzeba dodawać osobnych zasobów dashboardu. Karta ładuje własny edytor przez getConfigElement i standardowe zdarzenie config-changed. Nie dodano bibliotek ani połączeń do usług zewnętrznych. Historia, zapisane profile, konfiguracja aplikacji i aktywne plany pozostają zachowane; algorytm i trzygodzinne okno nie zmieniają się.

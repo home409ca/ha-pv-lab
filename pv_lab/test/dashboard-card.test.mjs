@@ -32,7 +32,7 @@ test('reference labels are short, always visible and replace only identical full
  const plan=(id,start=1000)=>({id,complete:true,cycles:[{powerEntity:'sensor.washer',start,end:start+1000,energyKWh:1,profileSource:'typical'}]}),normal=plan('p0'),cheap={...plan('ref1'),kind:'cheap',label:'Old label'},peak={...plan('ref2',4000),kind:'peak'};
  const state={proposals:[normal,plan('p1',6000)],references:[cheap,peak]};
  let rows=visibleCardPlans(state,3);assert.deepEqual(rows.map(p=>p.id),['ref1','p1','ref2']);assert.deepEqual(rows.filter(p=>p.kind).map(p=>p.label),['Start tania strefa','Start szczyt PV']);
- rows=visibleCardPlans(state,1);assert.deepEqual(rows.map(p=>p.id),['ref1','ref2']);assert.equal(cardOptions({show_reference_plans:false}).show_reference_plans,true);
+ rows=visibleCardPlans(state,1);assert.deepEqual(rows.map(p=>p.id),['ref1','ref2']);assert.equal(cardOptions({show_reference_plans:false}).show_reference_plans,false);
  state.references[1].cycles[0].start=1000;state.references[1].cycles[0].end=2000;rows=visibleCardPlans(state,3);assert.equal(rows.length,2);assert.match(rows[0].label,/Start tania strefa.*Start szczyt PV/);
  state.approved=true;state.approvedId='p0';rows=visibleCardPlans(state,3);assert.equal(rows[0].id,'p0');assert.match(rows[0].label,/Start tania strefa/);
  state.approvedId='ref2';assert.equal(visibleCardPlans(state,3)[0].id,'ref2');
@@ -83,4 +83,4 @@ test('card moves equal-cost all-grid cheap start first, but preserves already ap
 
 test('PV reserve is shown by default and may be hidden without changing forecast inputs',()=>{assert.equal(cardOptions().show_pv_surplus,true);assert.equal(cardOptions({show_pv_surplus:false}).show_pv_surplus,false);assert.throws(()=>cardOptions({show_pv_surplus:0}));});
 
-test('card version matches release and PV reserve is visible by default',async()=>{const {CARD_VERSION,PVLabPlanCard}=await import('../../custom_components/pv_lab/www/pv-lab-plan-card.js');assert.equal(CARD_VERSION,'0.15.10');assert.equal(PVLabPlanCard.cardVersion,CARD_VERSION);assert.equal(cardOptions().show_pv_surplus,true);});
+test('card version matches release and PV reserve is visible by default',async()=>{const {CARD_VERSION,PVLabPlanCard}=await import('../../custom_components/pv_lab/www/pv-lab-plan-card.js');assert.equal(CARD_VERSION,'0.15.11');assert.equal(PVLabPlanCard.cardVersion,CARD_VERSION);assert.equal(cardOptions().show_pv_surplus,true);});

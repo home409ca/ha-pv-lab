@@ -1,3 +1,11 @@
+# 0.15.11
+
+- Edytor karty w Home Assistant: wszystkie opcje YAML dostępne w formularzu, w sześciu rozwijanych sekcjach. Zmiany wyglądu są widoczne w podglądzie; zapis odbywa się standardowym przyciskiem HA. Nie nadpisujemy pozostałych pól konfiguracji dashboardu.
+- Pięć niezależnych sposobów wyboru godziny: szybkie godziny, mały przycisk, suwak, lista i wpisanie godziny. Cztery położenia: przy programie, pod urządzeniami, pod programami albo pod przyciskami dni. W każdym obowiązuje krok 30 minut i dotychczasowe trzygodzinne okno.
+- Opcje zakończenia prania pojawiają się tylko przy wybranej pralce lub gdy obejmuje ją aktywny Auto/plan. Niewybrane programy są domyślnie ukryte. Zmiana wyglądu nie zeruje wybranego czasu ani nie usuwa ograniczenia z aktywnego planu.
+- Nowe style planów, odstępy, zaokrąglenia, widoczność porównań Teraz/tania strefa/szczyt PV oraz opisów. Zatwierdzony plan i anulowanie aktywnego Auto pozostają dostępne również przy ukrywaniu elementów.
+- Podgląd edytora blokuje zatwierdzanie, anulowanie, zmianę trybu i uzbrajanie Auto. Brak nowych zależności, zmian algorytmu planowania, historii, ustawień aplikacji i retencji.
+
 # 0.15.10
 
 - Zakończ do godziny przy programie pralki: prosty wybór co 30 minut w karcie HA i Planowaniu zużycia. 16:00 oznacza zakończenie między 13:00 a 16:00 — najwyżej 3 godziny oczekiwania na wyjęcie. Domyślnie Bez ograniczenia.
