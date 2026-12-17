@@ -1,8 +1,8 @@
 # PV Lab — pełna instrukcja użytkownika
 
-<!-- pv-lab-manual-version: 0.15.9 -->
+<!-- pv-lab-manual-version: 0.15.10 -->
 
-**Wersja aplikacji i instrukcji: 0.15.9.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
+**Wersja aplikacji i instrukcji: 0.15.10.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
 
 ## 1. Cel i zasada działania
 
@@ -2020,3 +2020,31 @@ Karta Własna prognoza PV w Pogodzie PV pozwala wybrać także miniony dzień z 
 Czy PV Lab poprawia wynik oraz godzinowy wykres błędów mają osobne porównanie Pogoda PV — własna prognoza, tylko wspólny okres. Każdy dostawca wewnątrz zestawu oceniany jest na tych samych godzinach i z wartości zapisanych w tej samej chwili co mediana. Pozostałe źródła zachowują dłuższą historię. Szczegółowa tabela raportu pokazuje także kolumnę własnego modelu; przy różnych czasach zapisu nie tworzy wspólnego rankingu po fakcie. Wpływ nowego wariantu nadal 0% na prognozę końcową i Auto.
 
 Przy porównaniu PV Strings pokazujemy bieżący powód statusu odczytu oraz oddzielnie liczbę wcześniejszych prognoz w wybranym zakresie, zakończonych godzin z zapisem i wspólnych godzin z pomiarem. Dostępna obecnie krzywa nie oznacza, że istnieją wcześniejsze zapisy na jutro. Tryb na jutro i bieżący są liczone osobno. Pusta tabela nie oznacza zerowego błędu; nie uzupełniamy jej późniejszymi prognozami.
+
+## 50. Pralka — zakończ przed wyjęciem prania (0.15.10)
+
+### 50.1. Wybór godziny
+
+Na karcie HA pod programami, po stronie pralki, jest pole Pralka · Zakończ do godziny. Wybierz godzinę z listy co 30 minut, np. 16:00. Nie trzeba wpisywać minut. Bez ograniczenia wyłącza nowe okno. Ta sama opcja znajduje się w Planowaniu zużycia obok profilu programu pralki. Jest dostępna niezależnie od sposobu prezentowania programów na karcie.
+
+Wybrana godzina oznacza czas, do którego możesz wyjąć pranie. Przy 16:00 model planuje koniec cyklu od 13:00 do 16:00 włącznie; przy 16:30 od 13:30 do 16:30. Limit oczekiwania wynosi stałe trzy godziny. Dotyczy końca, nie startu cyklu. Czas programu i jego profil poboru pozostają bez zmian. Rzeczywisty koniec zależy od faktycznego przebiegu wybranego programu, więc zmiana programu w pralce może zmienić czas wykonania względem planu.
+
+Przy Dziś i jutro każdy z tych dni ma osobne takie okno. System nie traktuje czasu między nimi jako dopuszczalnej przerwy nocnej. Godzina jest w strefie czasowej instalacji. Trzy godziny liczymy jako rzeczywisty upływ czasu, również przy zmianie czasu letniego. Wczesne godziny, np. 01:00, mogą oznaczać początek okna poprzedniego wieczoru, lecz start i koniec nadal muszą mieścić się w dozwolonych datach całego planu. Godzina 00:00 oznacza północ rozpoczynającą wybrany dzień; nie jest skrótem 24:00. Aby zakończyć pranie o najbliższej północy wybierz również kolejny dzień.
+
+Każdy planowany cykl z wpisanym ograniczeniem musi zmieścić swój koniec w jednym z okien. Wiele cykli tej samej pralki nadal nie nakłada się. Ograniczenie końca nie automatyzuje wyjmowania, ładowania ani wyboru programu. Przy zbyt wielu cyklach lub za długim programie może nie być pełnego planu.
+
+### 50.2. Auto i kłódki
+
+Wybierz godzinę przed naciśnięciem Zaplanuj lub Auto. Przy Auto ustawienie obowiązuje także wtedy, gdy pralka nie jest zaznaczona licznikiem — urządzenia są wybierane według wyłączonych switchy po dotychczasowym czasie przygotowania. Auto ciągłe zachowuje godzinę na kolejne zdarzenia wyłączenia, stosując ją do dnia danego zdarzenia. Gdy okno tego dnia minęło lub cykl się nie mieści, nie uzbraja uruchomienia poza oknem i nie przenosi go samowolnie na jutro.
+
+Obie odblokowane kłódki pozwalają przeplanować tylko wewnątrz tego okna. Niebieska dodatkowo zachowuje wcześniejszy limit końca zatwierdzonego planu. Zielona może wybrać późniejszy koniec, ale nadal przed wybraną godziną. Stała czerwona kłódka wykonuje zaakceptowane godziny; ograniczenie było uwzględnione przy ich wyliczeniu. Przeplanowanie nadal podlega dotychczasowym progom kosztu i ryzyka oraz zamrożeniu przed startem.
+
+Godzina i dokładne okna są zapisane z zatwierdzonym planem i odtwarzane po restarcie. Kontrola akceptacji przeplanowania odrzuca nawet tańszy wariant, jeśli koniec wychodzi poza zapisane okno. Gdy brak dopuszczalnego planu, aplikacja i karta proszą o zmianę godziny, dnia lub wybór Bez ograniczenia. Nie zamieniamy braku planu na uruchomienie poza oknem.
+
+### 50.3. Zachowanie ustawień i aktualizacja
+
+Nowa wartość unloadBy w wierszu pralki jest niezależna od dotychczasowego finishBy i finishDate. Gdy istnieją oba ograniczenia, muszą być spełnione łącznie. Zapisane wcześniej ustawienia innych urządzeń nie są kasowane. Przy braku nowego pola zachowanie pozostaje takie jak wcześniej. Dotychczasowy termin zakończenia może nadal mieć dokładność co do minuty; nowy szybki wybór ma krok pół godziny.
+
+Karta przekazuje washer_finish_by w zapytaniu HA, Auto zachowuje ją w przygotowaniu i obserwacji ciągłej, a silnik przelicza ją na finishWindows dla rzeczywistej długości profilu. Zmiana na karcie dotyczy jej planu i nie nadpisuje po cichu ustawień aplikacji. Godzinę w Planowaniu zużycia można zapisać jako ustawienie domyślne. Nowe pole domyślnie jest puste, bez ograniczenia; aktywne dawne plany zachowują poprzednie zasady. Historia, zapisane profile, odczyty, taryfa i retencja nie zmieniają się.
+
+Wymagana jest aktualizacja aplikacji i integracji HACS, ponieważ zmienił się kontrakt zapytań karty. Po aktualizacji integracji zrestartuj Home Assistant, a potem odśwież dashboard. Nie wystarczy podmiana samego JavaScript przy starej integracji. Karta sprawdza również obsługę pola przez aplikację i blokuje użycie nowego ograniczenia ze starym serwerem, zamiast pozwalać na ciche pominięcie terminu. Integracja, aplikacja, karta i instrukcja mają numer 0.15.10.

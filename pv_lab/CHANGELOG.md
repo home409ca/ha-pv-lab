@@ -1,3 +1,10 @@
+# 0.15.10
+
+- Zakończ do godziny przy programie pralki: prosty wybór co 30 minut w karcie HA i Planowaniu zużycia. 16:00 oznacza zakończenie między 13:00 a 16:00 — najwyżej 3 godziny oczekiwania na wyjęcie. Domyślnie Bez ograniczenia.
+- Okno jest respektowane przez rekomendacje, warianty porównawcze, Auto jednorazowe i ciągłe oraz przeplanowanie przy obu odblokowanych kłódkach. Każdy wybrany dzień ma oddzielne okno, a nie jeden ciągły zakres przez noc. Istniejące terminy nadal obowiązują równocześnie.
+- Zatwierdzony plan zachowuje okno po restarcie i dodatkowo sprawdza je przed przyjęciem przeplanowania. Brak dostępnego okna nie prowadzi do uruchomienia poza wybranym zakresem.
+- Ustawienie z karty jest częścią konkretnego planu; ustawienia zapisane w aplikacji pozostają zachowane. Aktywne plany nie dostają nowego ograniczenia automatycznie. Bez zmian historii, taryf i prognozy produkcji.
+
 # 0.15.9
 
 - Naprawiony pierwszy widok Przegląd instalacji: karta eksperymentalnej prognozy otrzymuje prawidłowe funkcje prezentacji, zamiast odwoływać się do niezdefiniowanego h.

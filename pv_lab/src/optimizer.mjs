@@ -1,3 +1,4 @@
+import {fitsLaundryWindow} from './laundry-window.mjs';
 import {SLOT,horizon,localParts} from './time.mjs';
 import {pvEnergy,measuredBalance} from './planner.mjs';
 import {selectProfile} from './appliances.mjs';
@@ -26,6 +27,7 @@ export function buildContext(f,samples,c,s,loadState,live,states,model,now){
 }
 export function reservations(ctx,assignments,except=null){const slots=new Map(),groups=new Map();for(const a of assignments){if(a.device.id===except)continue;for(let i=0;i<a.curve.wh.length;i++){const at=a.start+i*STEP,slot=ctx.slots.get(at);if(!slot)continue;const kWh=a.curve.wh[i]/1000;slots.set(at,(slots.get(at)||0)+kWh);groups.set(slot.group,(groups.get(slot.group)||0)+kWh);}}const costs=SCENARIOS.map((_,i)=>[...groups].reduce((sum,[id,kWh])=>{const g=ctx.groups.get(id);return sum+bill(g.net[i]+kWh,g.price)-bill(g.net[i],g.price);},0));return {slots,groups,costs,resources:assignments.filter(a=>a.device.id!==except&&a.device._resource).map(a=>({id:a.device._resource,start:a.start,end:a.start+a.curve.duration}))};}
 export function candidate(ctx,d,curve,start,reserved={slots:new Map(),groups:new Map(),costs:[0,0,0]}){
+ if(!fitsLaundryWindow(d.finishWindows,start+curve.duration))return null;
  if(d._resource&&reserved.resources?.some(r=>r.id===d._resource&&start<r.end&&start+curve.duration>r.start))return null;
  const increments=new Map();let pv=0,base=0,physical=0,physicalExport=0,days=Infinity,sampleCount=Infinity;
  for(let i=0;i<curve.wh.length;i++){const at=start+i*STEP,slot=ctx.slots.get(at),energy=curve.wh[i]/1000;if(!slot||slot.net[0]===null)return null;const g=ctx.groups.get(slot.group);if(!g.valid)return null;const other=reserved.slots.get(at)||0,physicalNet=slot.net[0]+other;if(ctx.s.maxImportW!==null&&Math.max(0,physicalNet+energy)*12000>ctx.s.maxImportW+1e-7)return null;increments.set(slot.group,(increments.get(slot.group)||0)+energy);physical+=Math.max(0,physicalNet+energy)-Math.max(0,physicalNet);physicalExport+=Math.max(0,-physicalNet)-Math.max(0,-physicalNet-energy);pv+=slot.pvWh[0]/1000;base+=slot.baseWh[0]/1000;days=Math.min(days,slot.base.days);sampleCount=Math.min(sampleCount,slot.risk.samples);}

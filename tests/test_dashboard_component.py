@@ -58,8 +58,8 @@ class DashboardComponentTests(unittest.IsolatedAsyncioTestCase):
         self.hass.http.async_register_static_paths.assert_awaited_once()
         self.js.assert_called_once()
         paths = self.hass.http.async_register_static_paths.call_args.args[0]
-        self.assertEqual([path[0] for path in paths], ["/pv_lab_frontend/0.15.9", "/pv_lab_frontend"])
-        self.assertEqual(self.js.call_args.args[1], "/pv_lab_frontend/0.15.9/pv-lab-plan-card.js?v=0.15.9")
+        self.assertEqual([path[0] for path in paths], ["/pv_lab_frontend/0.15.10", "/pv_lab_frontend"])
+        self.assertEqual(self.js.call_args.args[1], "/pv_lab_frontend/0.15.10/pv-lab-plan-card.js?v=0.15.10")
         self.assertTrue((ROOT / "www/pv-lab-plan-card.js").is_file())
 
     async def test_card_is_registered_before_offline_app_aborts_entry_setup(self):
@@ -73,12 +73,13 @@ class DashboardComponentTests(unittest.IsolatedAsyncioTestCase):
         self.js.assert_called_once()
 
     async def test_preview_bridge_uses_server_credentials_and_publishes_no_switch_calls(self):
-        request={"id": 1, "type": "pv_lab/device_schedule", "entry_id": "entry", "action": "preview", "counts": {"pralka": 2, "zmywarka": 1}, "range": "today", "goal": "pv"}
+        request={"id": 1, "type": "pv_lab/device_schedule", "entry_id": "entry", "action": "preview", "counts": {"pralka": 2, "zmywarka": 1}, "range": "today", "goal": "pv", "washer_finish_by": "16:00"}
         bridge=AsyncMock(return_value={"proposals": [], "approved": False})
         with patch.object(self.module, "device_schedule", bridge):
             await self.module.ws_schedule(self.hass, self.connection, request)
         self.assertEqual(bridge.await_args.args[1:3], ("http://private-app", "PRIVATE_PAIRING_TOKEN"))
         self.assertNotIn("entry_id", bridge.await_args.args[3])
+        self.assertEqual(bridge.await_args.args[3]["washer_finish_by"], "16:00")
         self.assertNotIn("PRIVATE_PAIRING_TOKEN", str(self.connection.send_result.call_args))
         self.coordinator.async_request_refresh.assert_not_awaited()
         self.coordinator.async_update_listeners.assert_called_once()

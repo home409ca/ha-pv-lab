@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {localParts} from './time.mjs';
 const M=60000;
 export function createAutoWatch(setup,c,states,now=Date.now()){
- return {id:randomUUID(),active:true,range:setup.range,horizon:null,variants:setup.variants,profile_ids:setup.profile_ids,createdAt:now,lastDay:localParts(now,c.timezone).date,lastSwitch:Object.fromEntries(c.appliances.map(a=>[a.id,states.get(a.switchEntity)?.state??'unknown'])),queue:{},message:'Nowe wyłączenie switcha przygotowuje cykl w dniu tego zdarzenia.'};
+ return {id:randomUUID(),active:true,range:setup.range,horizon:null,variants:setup.variants,profile_ids:setup.profile_ids,washer_finish_by:setup.washer_finish_by,createdAt:now,lastDay:localParts(now,c.timezone).date,lastSwitch:Object.fromEntries(c.appliances.map(a=>[a.id,states.get(a.switchEntity)?.state??'unknown'])),queue:{},message:'Nowe wyłączenie switcha przygotowuje cykl w dniu tego zdarzenia.'};
 }
 export function advanceAutoWatch(watch,c,states,now=Date.now()){
  if(!watch?.active)return false;

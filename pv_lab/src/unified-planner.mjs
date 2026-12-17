@@ -1,3 +1,4 @@
+import {washerFinishTime,laundryWindows} from './laundry-window.mjs';
 import {comparePlanPreference,sufficientPower} from '../public/tariff-preference.js';
 import {preferTariffStart} from './tariff-preference.mjs';
 import {compareAutoPlans,riskCost} from './auto-policy.mjs';
@@ -33,6 +34,7 @@ export function validateUnified(raw,c,library,optimizer){
  for(const e of next.entries){
   if(typeof e.id!=='string'||!e.id||typeof e.name!=='string'||!e.name.trim()||!Number.isInteger(e.count)||e.count<0||e.count>8||typeof e.powerEntity!=='string')throw new Error('Sprawdź nazwę urządzenia i liczbę cykli.');
   count+=e.count;
+  e.unloadBy=washerFinishTime(e.unloadBy);
   if(e.finishBy&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(e.finishBy))throw new Error('Termin zakończenia wpisz jako HH:MM.');
   if(e.finishDate&&(!/^\d{4}-\d\d-\d\d$/.test(e.finishDate)||!Number.isFinite(Date.parse(e.finishDate+'T12:00:00Z'))))throw new Error('Sprawdź datę zakończenia.');
   if(e.finishDate&&!e.finishBy)throw new Error('Przy dacie zakończenia podaj również godzinę.');
@@ -50,7 +52,7 @@ export function expandUnified(input,c,library,optimizer,now){
  settings.horizonHours=range.latest-now<=48*H?48:range.latest-now<=72*H?72:168;settings.balanceMode=s.mode;settings.devices=[];
  const lastDay=localParts(range.latest-1,c.timezone).date,deadlines=new Map();
  for(const e of s.entries.filter(e=>e.count))if(e.finishBy){const deadline=parseLocalInput((e.finishDate||lastDay)+'T'+e.finishBy,c.timezone),key=e.powerEntity||e.id;deadlines.set(key,Math.min(deadlines.get(key)??Infinity,deadline));}
- for(const e of s.entries)for(let i=0;i<e.count;i++)settings.devices.push(task(e,i,range.earliest,Math.min(range.latest,deadlines.get(e.powerEntity||e.id)??Infinity)));
+ for(const e of s.entries)for(let i=0;i<e.count;i++)settings.devices.push({...task(e,i,range.earliest,Math.min(range.latest,deadlines.get(e.powerEntity||e.id)??Infinity)),finishWindows:laundryWindows(e,range,c.timezone)});
  return {settings,range};
 }
 const rounded=v=>Math.round(v*1e8);
