@@ -74,6 +74,17 @@ export class ApplianceLive {
  snapshot(c,input,library,now=Date.now()){return liveApplianceSnapshot(this.state,c,input,library,now);}
 }
 
+// Choosing a shorter programme for the NEXT cycle cannot shorten the cycle already running.
+export function executionActivity(live,c,input,library,executions,now=Date.now()){
+ const view=live.snapshot(c,input,library,now);
+ view.devices=view.devices.map(d=>{
+  if(d.running!==true)return d;
+  const e=executions.find(e=>e?.plannerInput&&e.library&&e.cycles.some(c=>c.powerEntity===d.powerEntity&&['sent','uncertain'].includes(c.status)&&!['completed','not_started'].includes(c.observedStatus)&&Number.isFinite(d.startedAt??d.observedSince)&&(d.startedAt??d.observedSince)>=(c.commandAt??c.start)-120000&&(d.startedAt??d.observedSince)<=(c.commandAt??c.start)+900000));
+  return e?live.snapshot(c,e.plannerInput,e.library,now).devices.find(p=>p.powerEntity===d.powerEntity)||d:d;
+ });
+ view.key=JSON.stringify(view.devices.map(d=>[d.powerEntity,d.status,d.startedAt,d.observedSince,d.predictedEnd,Math.ceil(d.blockedUntil/STEP)*STEP,d.curve?.source,d.curve?.wh?null:Math.round((d.powerW||0)/100)]));return view;
+}
+
 export function runningWh(curve,from,to){
  if(!curve)return 0;
  let wh=0;const end=Math.min(to,curve.end);if(end<=from)return 0;

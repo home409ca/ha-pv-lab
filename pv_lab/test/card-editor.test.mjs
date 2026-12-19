@@ -45,3 +45,19 @@ test('reference visibility can be changed without losing the approved reference 
  assert.equal(visibleCardPlans({proposals:[normal],references:[ref],approved:true,approvedId:'ref'},3,now,{show_reference_plans:false})[0].id,'ref');
  const c=card({show_auto_button:false},{autoWatch:{active:true,queue:{}}});assert.match(c.shadowRoot.innerHTML,/id="auto"/);assert.match(c.shadowRoot.innerHTML,/id="cancel"/);
 });
+
+test('running icon uses real activity; next plan remains available and running washer controls are hidden',()=>{
+ const state={blocksPlanning:false,activity:{devices:[{id:'pralka',name:'Pralka',running:true,blockedUntil:Date.now()+3600000}]},execution:{enabled:false,monitoring:true,auto:false,cycles:[{deviceId:'pralka',name:'Pralka',status:'sent'}]}};
+ const c=card({washer_finish_style:'chips'},state),html=c.shadowRoot.innerHTML;
+ assert.match(html,/class="appliance running"/);assert.match(html,/Pracuje/);assert.match(html,/prefers-reduced-motion/);
+ assert.doesNotMatch(html,/data-finish-action=|data-program="pralka"/);assert.doesNotMatch(html,/<button id="preview"[^>]*disabled/);assert.match(html,/<details[^>]*id="execution-details"[^>]*><summary>/);assert.doesNotMatch(html,/<details[^>]*id="execution-details"[^>]* open/);
+ c._state={...state,blocksPlanning:true};c.render();assert.match(c.shadowRoot.innerHTML,/<button id="preview"[^>]*disabled/);
+});
+test('cancelled monitoring record cannot freeze planning; quick deadline choices include every half hour from 13 to 16',()=>{
+ const c=card({washer_finish_style:'chips'},{blocksPlanning:false,cancelReason:'Anulowano przez użytkownika',execution:{enabled:false,monitoring:true,cycles:[]}}),html=c.shadowRoot.innerHTML;
+ assert.doesNotMatch(html,/<button id="preview"[^>]*disabled/);for(const time of ['13:00','13:30','14:00','14:30','15:00','15:30','16:00'])assert.ok(html.includes('data-time="'+time+'"'),time);assert.ok(!html.includes('data-time="18:00"'));
+});
+
+test('physical completion refresh preserves an unsaved next-cycle selection',async()=>{
+ const c=card();c._entry='test';c._dirty=true;c._request.counts.pralka=2;c._request.washer_finish_by='15:30';c.call=async()=>({completedAt:123,blocksPlanning:false,defaults:{counts:{pralka:0,zmywarka:0}},proposals:[],references:[]});await c.status();assert.equal(c._request.counts.pralka,2);assert.equal(c._request.washer_finish_by,'15:30');assert.equal(c._dirty,true);
+});

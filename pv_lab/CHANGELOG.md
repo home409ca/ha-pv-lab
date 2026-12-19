@@ -1,3 +1,12 @@
+# 0.15.12
+
+- Naprawa karty zablokowanej po anulowaniu Auto: obserwacja wykonanego polecenia nie blokuje nowych analiz. Niewysłane przyszłe polecenia nadal wymagają anulowania przed zastąpieniem.
+- Odzyskiwanie początku i końca wykonania z zapisanych minutowych pomiarów mocy, również po anulowaniu lub restarcie. Luki i niewystarczający pobór nie potwierdzają cyklu. Naprawione wykonanie trafia do istniejącego zapisu i automatycznego rozliczenia HA; nie wysyłamy ponownie switch.turn_on.
+- Kolejny cykl można zaplanować podczas pracy urządzenia; początek uwzględnia jego zajętość. Zmiana profilu kolejnego cyklu nie skraca oszacowania już trwającej pracy. Obserwacja poprzednich wykonań jest zachowana.
+- Faktyczna praca zaznaczona napisem i delikatną animacją ikony. Pola programu i zakończenia pracującego urządzenia ukryte. Informacje procesu zwijane, bez powtarzanych komunikatów anulowania pod przyciskami. Szybkie godziny 13:00–16:00 co pół godziny; pełna lista nadal dostępna.
+- Zapisane plany: rzeczywisty początek i koniec, zgodność z oknem wyjęcia prania oraz historia ocen kosztu Auto. Początkowa prognoza zachowana. Dziennik decyzji po restarcie pokazuje najnowsze wpisy jako pierwsze.
+- Bez kasowania historii, profili, komentarzy, ustawień i poprzednich rozliczeń. Brak zmian stawek i głównej prognozy PV. Rzeczywisty koszt nadal wymaga potwierdzonych pomiarów i zamkniętego okresu rozliczeniowego.
+
 # 0.15.11
 
 - Edytor karty w Home Assistant: wszystkie opcje YAML dostępne w formularzu, w sześciu rozwijanych sekcjach. Zmiany wyglądu są widoczne w podglądzie; zapis odbywa się standardowym przyciskiem HA. Nie nadpisujemy pozostałych pól konfiguracji dashboardu.

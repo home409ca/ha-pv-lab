@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {observeAppliance,liveApplianceSnapshot,ApplianceLive,emptyApplianceLive,applyRunningAppliances} from '../src/appliance-live.mjs';
+import {executionActivity,observeAppliance,liveApplianceSnapshot,ApplianceLive,emptyApplianceLive,applyRunningAppliances} from '../src/appliance-live.mjs';
 import {defaults} from '../src/defaults.mjs';
 import {detectionDefaults} from '../src/appliances.mjs';
 import {batchDefaults} from '../src/batch-planner.mjs';
@@ -44,4 +44,12 @@ test('re-reading recent sparse history never restarts the elapsed live quiet int
  const x=fixture(),a=x.c.appliances[0],tracker=new ApplianceLive();let now=x.now;const row=()=>({entity_id:a.powerEntity,state:'0',last_updated:new Date(now-1000).toISOString(),attributes:{unit_of_measurement:'W'}}),ha={request:async()=>[[row()]]};
  for(let i=0;i<=20;i++){now=x.now+i*M;await tracker.refresh(ha,new Map([[a.powerEntity,row()]]),x.c,x.input,x.library,now);}
  const d=tracker.snapshot(x.c,x.input,x.library,now).devices[0];assert.equal(d.status,'idle');assert.equal(d.idleSince,x.now-1000);
+});
+
+test('next short programme cannot reduce the blocked time or baseline of an approved running long programme',()=>{
+ const x=fixture(),id=x.c.appliances[0].powerEntity,started=x.now-20*M,tracker=new ApplianceLive({version:1,devices:{[id]:machine(started,x.now)}}),runningInput=structuredClone(x.input),nextInput=structuredClone(x.input);
+ runningInput.entries[0].profileId=null;runningInput.entries[0].durationMinutes=120;runningInput.entries[0].energyKWh=1;nextInput.entries[0].profileId=null;nextInput.entries[0].durationMinutes=30;nextInput.entries[0].energyKWh=.2;
+ const execution={plannerInput:runningInput,library:x.library,cycles:[{powerEntity:id,status:'sent',commandAt:started}]},activity=executionActivity(tracker,x.c,nextInput,x.library,[execution],x.now),device=activity.devices.find(d=>d.powerEntity===id);
+ assert.equal(device.blockedUntil,started+120*M);assert.equal(device.curve.duration,120*M);
+ const result=planUnified(x.f,[],x.c,nextInput,x.optimizer,emptyLoad(),null,new Map(),{},x.library,x.now,activity);for(const plan of result.analyses.cost)for(const d of plan.devices)if(d.powerEntity===id&&d.scheduled)assert.ok(d.scheduled.start>=device.blockedUntil);
 });

@@ -46,7 +46,7 @@ export function dashboardProposals(result,request,c,now=Date.now()){
 export function dashboardPublic(state,now=Date.now()){
  const selected=allProposals(state).find(p=>p.id===state.approvedId)||null,ended=!!selected&&selected.end<=now;
  const approved=!!selected&&!!state.approvedAt&&!state.cancelledAt&&!ended;
- return {...state,execution:publicExecution(state.execution),lastExecution:publicExecution(state.lastExecution),readAt:now,approved,phase:state.cancelledAt?'anulowany':ended?'zakończony':approved?'zatwierdzony':state.id?(state.expiresAt<=now?'propozycje nieaktualne':'propozycje'):'brak planu',selected:approved?selected:null};
+ const {previousExecutions,...publicState}=state;return {...publicState,execution:publicExecution(state.execution),lastExecution:publicExecution(state.lastExecution),readAt:now,approved,phase:state.cancelledAt?'anulowany':ended?'zakończony':approved?'zatwierdzony':state.id?(state.expiresAt<=now?'propozycje nieaktualne':'propozycje'):'brak planu',selected:approved?selected:null};
 }
 export function approveDashboard(state,id,previewId,activity,now=Date.now(),knownOff=new Set()){
  const proposal=allProposals(state).find(p=>p.id===id);

@@ -35,7 +35,7 @@ export const CARD_FIELDS=[
  field('show_program_in_device','programs','Nazwa programu przy urządzeniu'),
  field('show_program_duration','programs','Pokaż czas programu'),field('show_program_energy','programs','Pokaż energię programu [kWh]'),
  field('show_washer_finish','laundry','Pokaż wybór godziny zakończenia prania'),
- field('washer_finish_style','laundry','Sposób wyboru godziny','select',{choices:{chips:'Szybkie godziny',compact:'Mały przycisk i kroki co 30 minut',slider:'Suwak',select:'Lista godzin',input:'Wpisanie godziny'},help:'Pole pojawia się po wybraniu pralki lub gdy pralka jest objęta aktywnym Auto. 16:00 oznacza koniec 13:00–16:00.'}),
+ field('washer_finish_style','laundry','Sposób wyboru godziny','select',{choices:{chips:'Szybkie godziny',compact:'Mały przycisk i kroki co 30 minut',slider:'Suwak',select:'Lista godzin',input:'Wpisanie godziny'},help:'Pole pojawia się po wybraniu pralki lub aktywnego Auto. Podczas pracy pralki jest ukryte. 16:00 oznacza koniec 13:00–16:00.'}),
  field('washer_finish_position','laundry','Miejsce wyboru godziny','select',{choices:{program:'W ustawieniach programu pralki',below_devices:'Pod urządzeniami',below_programs:'Pod programami',below_controls:'Pod przyciskami dni i planowania'},help:'Miejsce wybierasz niezależnie od sposobu podawania godziny.'}),
  field('max_plans','plans','Liczba głównych propozycji','number',{min:1,max:3}),
  field('alternatives_expanded','plans','Od razu rozwiń pozostałe plany'),

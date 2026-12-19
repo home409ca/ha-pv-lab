@@ -1,8 +1,8 @@
 # PV Lab — pełna instrukcja użytkownika
 
-<!-- pv-lab-manual-version: 0.15.11 -->
+<!-- pv-lab-manual-version: 0.15.12 -->
 
-**Wersja aplikacji i instrukcji: 0.15.11.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
+**Wersja aplikacji i instrukcji: 0.15.12.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
 
 ## 1. Cel i zasada działania
 
@@ -2128,3 +2128,24 @@ show_peak_plan: true
 ### 51.5. Aktualizacja i zgodność
 
 Zaktualizuj aplikację i integrację HACS z paczki 0.15.11, zrestartuj HA i odśwież dashboard. Nowe card-config.js, laundry-controls.js i pv-lab-plan-card-editor.js są częścią integracji i muszą być w tym samym katalogu www co karta. Nie trzeba dodawać osobnych zasobów dashboardu. Karta ładuje własny edytor przez getConfigElement i standardowe zdarzenie config-changed. Nie dodano bibliotek ani połączeń do usług zewnętrznych. Historia, zapisane profile, konfiguracja aplikacji i aktywne plany pozostają zachowane; algorytm i trzygodzinne okno nie zmieniają się.
+
+
+## 52. Odzyskanie wykonań Auto i planowanie następnego cyklu (0.15.12)
+
+Wysłano polecenie oznacza potwierdzenie wysłania switch.turn_on, a nie fizyczny start lub koniec programu. Stan pracy pochodzi z bieżącej mocy. Gdy nie ma pewnej wcześniejszej bezczynności, pierwszy obserwowany pobór po poleceniu może być punktem początku obserwacji, z jawnym opisem źródła. Nie przypisujemy do starego polecenia innego uruchomienia z kolejnego dnia.
+
+**Naprawa starszego zapisu:** przy odczycie danych PV Lab sprawdza istniejące minutowe pomiary planu oraz zapisane cykle z historii mocy. Wymaga początku blisko wysłanego polecenia, wystarczającego czasu i energii oraz potwierdzonej bezczynności. Punkty lokalne wygasają najpóźniej po trzech minutach; luka nie staje się ciągłym poborem. Kilka niejednoznacznych uruchomień nie potwierdza jednego cyklu. Odtworzone czasy z minutowych próbek mają dokładność tych próbek, a nie dokładność co do sekundy.
+
+Odzyskanie nie uzbraja Auto i nie ponawia poleceń. Anulowanie zatrzymuje przyszłe polecenia, ale nie zatrzymuje obserwacji już uruchomionego urządzenia. Po potwierdzeniu końca jednorazowe Auto jest zamykane, a ostatni proces zostaje zachowany. Auto ciągłe zachowuje wcześniejszy wybór użytkownika. Przy braku danych zakończenie pozostaje niepotwierdzone, zamiast wymyślonej godziny i kosztu.
+
+**Planowanie podczas pracy:** fizyczna obserwacja wysłanego cyklu nie blokuje nowej symulacji ani zatwierdzenia następnego cyklu. Niewysłane przyszłe polecenia i aktywne przygotowanie/obserwacja Auto nadal chronią plan przed przypadkowym zastąpieniem. Obserwacja wcześniejszego wykonania jest archiwizowana oddzielnie i nadal uzupełnia jego własny zapis i rozliczenie. Silnik planera odsuwa nowy cykl do przewidywanej dostępności urządzenia i uwzględnia trwający pobór w bazie domu. Gdy znany jest zatwierdzony program, jego zapisany profil służy do oszacowania końca; wybranie krótszego programu dla następnego prania nie skraca trwającego cyklu. Przy przekroczeniu przewidywanego czasu lub brakach pomiarów blokada jest ostrożnie wydłużana. To oszacowanie, nie odczyt pozostałego czasu z elektroniki urządzenia.
+
+**Karta HA:** pracujące urządzenie ma napis Pracuje i delikatnie poruszającą się ikonę; ustawienie ograniczenia ruchu w systemie wyłącza animację. Potwierdzenie samego wysłania polecenia nie uruchamia animacji. W czasie pracy ukrywane są pola programu i zakończenia tego urządzenia. Można wskazać liczbę kolejnych cykli; zachowany wybrany profil i termin są nadal przesyłane do planera. Szczegóły procesu, w tym przewidywana dostępność i komunikaty, rozwija się opcjonalnie. Bieżące odliczanie przygotowania Auto i przycisk anulowania pozostają widoczne. Odświeżanie statusu nie wymaga porzucenia ręcznych zmian wyboru.
+
+Szybkie przyciski pokazują Bez limitu oraz 13:00, 13:30, 14:00, 14:30, 15:00, 15:30 i 16:00. Inna pozwala wybrać pozostałe godziny. Lista rozwijana zaczyna się od zakresu 13:00–16:00, a dalej zawiera resztę doby co pół godziny. Wszystkie pięć sposobów wyboru i cztery miejsca pozostają dostępne. 16:00 nadal oznacza zakończenie między 13:00 a 16:00.
+
+**Planowanie zużycia → Zapisane plany i weryfikacja:** tabela zestawia zachowany pierwotny/zaakceptowany plan z rzeczywistym startem i końcem. Pokazuje wymagane okno zakończenia i wynik jego dotrzymania. Przebieg decyzji Auto pokazuje kolejne sprawdzenia, zachowany i rozważany start, ocenę kosztu oraz powód decyzji. Zmiana oceny kosztu nie oznacza sama w sobie zmiany cennika: może wynikać z nowej prognozy PV. Rozliczenie używa cen zapisanych w planie i rzeczywistych pomiarów po zamknięciu okresu. Dopóki brakuje tych danych, nie pokazujemy prognozy jako kosztu rzeczywistego. Po odzyskaniu cyklu porównanie jest ponawiane automatycznie; można również użyć Porównaj z pomiarami HA.
+
+Retencja dotychczasowych dzienników i historii nie zmienia się. Do istniejącego planu dopisywane są czasy, źródło potwierdzenia, wynik okna oraz zwięzłe decyzje Auto, bez powielania pełnych krzywych. Nie usuwamy surowej historii profili, komentarzy, ustawień ani oryginalnego zapisu prognozy. Dane odzyskiwane są z zapisów użytkownika; prywatna kopia nie jest elementem aktualizacji.
+
+Zaktualizuj aplikację i integrację HACS do 0.15.12, zrestartuj integrację/Home Assistant i odśwież dashboard. Konfiguracja YAML pozostaje zgodna z 0.15.11; brak nowych wymaganych parametrów. Nie trzeba importować kopii ponownie ani usuwać zapisów. Kontroluj fizyczne zakończenie bieżących urządzeń przed restartem HA; aktualizacja nie wysyła poleceń wyłączenia.
