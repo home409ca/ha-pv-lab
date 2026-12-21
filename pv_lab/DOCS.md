@@ -1,8 +1,8 @@
 # PV Lab — pełna instrukcja użytkownika
 
-<!-- pv-lab-manual-version: 0.15.13 -->
+<!-- pv-lab-manual-version: 0.15.14 -->
 
-**Wersja aplikacji i instrukcji: 0.15.13.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
+**Wersja aplikacji i instrukcji: 0.15.14.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
 
 ## 1. Cel i zasada działania
 
@@ -2151,7 +2151,7 @@ Retencja dotychczasowych dzienników i historii nie zmienia się. Do istniejące
 Zaktualizuj aplikację i integrację HACS do 0.15.12, zrestartuj integrację/Home Assistant i odśwież dashboard. Konfiguracja YAML pozostaje zgodna z 0.15.11; brak nowych wymaganych parametrów. Nie trzeba importować kopii ponownie ani usuwać zapisów. Kontroluj fizyczne zakończenie bieżących urządzeń przed restartem HA; aktualizacja nie wysyła poleceń wyłączenia.
 
 
-## 53. Trwające urządzenia i niezależne pozostałe cykle (0.15.13)
+## 53. Trwające urządzenia i niezależne pozostałe cykle (0.15.14)
 
 ### 53.1. Dwie osobne listy
 
@@ -2169,7 +2169,7 @@ Zachowany zostaje pierwotny plan oraz lista zmian faktycznego programu z czasami
 
 ### 53.3. Zmiana pozostałego planu
 
-Naciśnij Zmień plan. Integracja najpierw wycofuje przyszłe lokalne timery, a aplikacja zachowuje trwające cykle i wycofuje niezrealizowaną resztę. Jednorazowe i ciągłe Auto są zatrzymywane na czas ręcznej zmiany. Formularz pokazuje liczbę pozostałych uruchomień.
+Opcjonalne Zmień plan otwiera ponowną symulację. Bezpośrednia zmiana programu lub godziny na karcie zastępuje pozostały plan zgodnie z rozdziałem 54. Integracja najpierw wycofuje przyszłe lokalne timery, a aplikacja zachowuje trwające cykle i wycofuje niezrealizowaną resztę. Jednorazowe i ciągłe Auto są zatrzymywane na czas ręcznej zmiany. Formularz pokazuje liczbę pozostałych uruchomień.
 
 Możesz ustawić np. pralka 1 i zmywarka 0, zmienić program kolejnego prania i zakończenie, wybrać Dziś/Jutro oraz nacisnąć Zaplanuj. Wybierasz propozycję i zatwierdzasz ją jak dotychczas. Rezerwacja trwającego sprzętu i jego obciążenie są uwzględnione. Stare wycofane terminy nie pozostają równocześnie uzbrojone. Jeżeli po wycofaniu zrezygnujesz z nowego planu, przyszłe cykle pozostają wycofane, a rozpoczęte są nadal obserwowane.
 
@@ -2187,9 +2187,9 @@ Jeżeli w terminie kolejnego cyklu poprzedni nadal pracuje, następne polecenie 
 
 ### 53.5. Auto i interfejs
 
-Przy zaznaczonych liczbach Auto zachowuje ten zestaw, maksymalnie osiem cykli łącznie. Po dziesięciu minutach bierze pod uwagę wybrane urządzenia z wyłączonymi switchami. Bez zaznaczenia urządzeń pozostaje dotychczasowa opcja: po jednym cyklu dla każdego wyłączonego switcha. Auto ciągłe przechowuje wybrane liczby i programy na kolejne przygotowania w dniu wykrycia wyłączenia. Nie dopisuje co pół godziny nowych kopii tych samych cykli.
+Przy zaznaczonych liczbach Auto zachowuje ten zestaw, maksymalnie osiem cykli łącznie. Po dziesięciu minutach bierze pod uwagę wybrane urządzenia z wyłączonymi switchami. Nowe Auto wymaga wybrania urządzeń. Już aktywnych harmonogramów starszych wersji nie anulujemy przy aktualizacji. Auto ciągłe przechowuje wybrane liczby i programy na kolejne przygotowania w dniu wykrycia wyłączenia. Nie dopisuje co pół godziny nowych kopii tych samych cykli.
 
-Na karcie widoczne jest krótkie podsumowanie pozostałych cykli. Domyślnie lista pokazuje nazwę i godziny uruchomienia, przycisk Teraz oraz Usuń. Zmień plan otwiera ponowny wybór cykli. Rozwijanie listy można włączyć w konfiguracji; faktyczne programy i historia pozostają zwinięte. Podczas aktywnego planu formularz dat i obliczania jest domyślnie schowany, zamiast wyświetlać wyszarzone przyciski. Naciśnięcie licznika urządzenia również otwiera edycję i wycofuje stare przyszłe terminy. Gdy realizacja zmieniła się po zatwierdzeniu, stare propozycje nie są pokazywane jako aktualna wycena. Ustawienia programu i zakończenia nowego cyklu pojawiają się także podczas pracy urządzenia po przejściu do edycji pozostałych. To inny wybór niż Faktycznie uruchomiony program.
+Na karcie widoczne jest krótkie podsumowanie pozostałych cykli. Domyślnie lista pokazuje nazwę i godziny uruchomienia, przycisk Teraz oraz Usuń. Zmień plan otwiera ponowny wybór cykli. Rozwijanie listy można włączyć w konfiguracji; faktyczne programy i historia pozostają zwinięte. Podczas aktywnego planu formularz dat i obliczania jest domyślnie schowany, zamiast wyświetlać wyszarzone przyciski. Naciśnięcie licznika zmienia liczbę przyszłych cykli; w aktywnym planie przelicza pozostałe terminy, a przy wyzerowaniu wszystkich anuluje plan. Gdy realizacja zmieniła się po zatwierdzeniu, stare propozycje nie są pokazywane jako aktualna wycena. Ustawienia programu i zakończenia nowego cyklu pojawiają się także podczas pracy urządzenia po przejściu do edycji pozostałych. To inny wybór niż Faktycznie uruchomiony program.
 
 W edytorze UI: Programy → Pozwól wskazać faktycznie uruchomiony program oraz Plany → Pokaż sterowanie pozostałymi cyklami. Odpowiedniki YAML: show_running_program: true i show_cycle_controls: true. Domyślnie obie opcje są włączone. Wyłączenie widoczności nie zmienia zatwierdzonych poleceń. Wszystkie dotychczasowe opcje wyglądu i wybierania godzin pozostają dostępne.
 
@@ -2199,7 +2199,7 @@ W Planowaniu zużycia tabela Teraz pracuje pokazuje faktyczny program, start, pr
 
 Nowa lista runSessions w dashboard-plan.json zachowuje zamrożony profil, wykryte czasy i zwięzłe zmiany programu, bez drugiej kopii surowych pomiarów. Nie ma automatycznego kasowania tych zapisów. Pełna kopia obejmuje je w dashboardState; karta pokazuje ostatnie pięć zakończonych uruchomień, a aplikacja ostatnie dwadzieścia. To limit widoku, nie historii. Brak potwierdzonego końca po zmianie obserwowanego początku jest opisany, bez wymyślonej godziny.
 
-Wymagana aktualizacja aplikacji i integracji HACS do 0.15.13, restart Home Assistant i odświeżenie dashboardu. Konfiguracja pozostaje zgodna, nic nie trzeba usuwać ani ponownie importować. Aktualizacja nie włącza sprzętu sama z siebie. Zmienia sposób zarządzania cyklami i obciążenie w planowaniu; nie zmienia końcowej prognozy PV, uczenia dostawców ani taryfy.
+Wymagana aktualizacja aplikacji i integracji HACS do 0.15.14, restart Home Assistant i odświeżenie dashboardu. Konfiguracja pozostaje zgodna, nic nie trzeba usuwać ani ponownie importować. Aktualizacja nie włącza sprzętu sama z siebie. Zmienia sposób zarządzania cyklami i obciążenie w planowaniu; nie zmienia końcowej prognozy PV, uczenia dostawców ani taryfy.
 
 
 Dodatkowe ustawienia edytora UI (sekcja Plany), z odpowiednikami YAML:
@@ -2218,3 +2218,44 @@ Każdą opcję można ustawić formularzem HA, bez wpisywania YAML. Zmiana widoc
 
 
 Domyślny widok na telefonie: urządzenie i godzina w jednym wierszu, mały znak × usuwa uruchomienie. Przycisk Teraz jest domyślnie schowany (show_start_now: false), dodatkowe objaśnienia również (show_hints: false). Program bieżący i Szczegóły pozostają zwinięte. remove_cycle_style: icon wybiera mały znak ×, text wybiera napis Usuń; opcja jest dostępna w edytorze UI w sekcji Plany. Zapisane własne ustawienia widoczności mają pierwszeństwo przed nowymi domyślnymi.
+
+
+## 54. Zwarta karta i program każdego uruchomienia (0.15.14)
+
+### 54.1. Widok bez wyboru
+
+Domyślnie są tylko kafelki Zmywarka i Pralka. Dopiero zaznaczenie pokazuje programy oraz Dziś / Jutro / Zaplanuj / Auto. Opcjonalny action_layout: steps daje rozwijane Kiedy / Uruchom; domyślnie action_layout: buttons. Nie ma pustego nagłówka Zaplanowane 0. Po anulowaniu Auto gaśnie, liczby wracają do skonfigurowanych default_cycles (domyślnie zero), a stary opis i historia nie zajmują pustej karty. Informacja o aktualnej fizycznej pracy pozostaje dostępna. Anulowanie nie wyłącza sprzętu.
+
+### 54.2. Programy kolejnych cykli
+
+Naciśnięcia urządzenia wybierają 0 → 1 → 2 → 3 → 0. Pod nim pojawia się pasek z tyloma częściami, ile kolejnych uruchomień. Każda część niezależnie przełącza zapisane programy właściwego sprzętu. W podzielonym pasku nie pokazujemy czasu i kWh; przy jednym zachowane są dotychczasowe przełączniki metryk. Opcja listy zamiast przełączanych przycisków i umieszczenie w Programach nadal działają. Kolejność programów jest kolejnością uruchomień; ten sam sprzęt nie pracuje równolegle. Inne urządzenia mogą pracować jednocześnie, jeśli pozwalają limity.
+
+Nazwa programu na głównym kafelku, jeżeli włączysz show_program_in_device, pojawia się po planowaniu, w Auto albo podczas pracy. Przed zaplanowaniem nie dopisujemy nawiasu do nieaktywnego urządzenia. Program trwający jest osobnym wyborem od programu przyszłego uruchomienia. Zmiana w karcie nie przeprogramowuje elektroniki urządzenia.
+
+### 54.3. Koniec ostatniego prania
+
+Szybkie godziny: 14:00, 14:30, 15:00, 15:30, 16:00. Inna udostępnia pozostałe półgodziny. Lista, suwak, wpisywanie i mały przycisk są nadal konfigurowalne niezależnie od położenia. Pole jest schowane bez wybranej pralki i podczas jej fizycznej pracy; ponowna edycja dodatkowych cykli może je pokazać.
+
+16:00 oznacza zakończenie ostatniego prania od 13:00 do 16:00, aby do wyjęcia leżało najwyżej trzy godziny. Przy kilku praniach wcześniejsze mogą zakończyć się przed 13:00, ale przed następnym praniem. Okno stosujemy do ostatniego, zamiast sztucznie wciskać wszystkie zakończenia w te same trzy godziny. Termin można zmienić podczas odliczania i aktywnego Auto, także przy Dziś i Jutro. Okno dobowego terminu obowiązuje w wybranym zakresie; wybór obu dni nie oznacza, że wszystkie cykle muszą odbyć się dziś.
+
+### 54.4. Zmiana aktywnego planu i bezpieczeństwo
+
+Program, licznik, dzień i koniec prania można zmieniać bez Zmień plan. Nowa operacja update_plan aktualizuje odliczanie bez przesuwania readyAt. Gdy plan już czeka na start, przelicza pozostałe cykle, zachowuje tryb kłódki/Auto i zastępuje przyszłe godziny. W trybie niebieskim zachowany jest maksymalny uzgodniony koniec. Usunięcie ostatniego urządzenia wyłącza Auto; nie uzbraja automatycznie obu switchy. Opcjonalne Zmień plan nadal otwiera ponowną symulację.
+
+Integracja przed wysłaniem zmiany wstrzymuje wszystkie przyszłe lokalne timery, również gdy nie ma połączenia z aplikacją. Tylko poprawna odpowiedź z nowym planem uzbraja zastępstwo. Stare terminy zostają wycofane. Błąd, niekompletna prognoza lub brak okna pozostawia lokalne polecenia wstrzymane; popraw wybór lub anuluj. Samo odświeżenie starego stanu ich nie odwiesza. Bieżące wykryte cykle i ich obciążenie pozostają w planowaniu. Zmiana programu trwającego cyklu pozostaje w osobnym rozwijanym polu.
+
+### 54.5. Ustawienia i dane
+
+Wszystkie poniższe opcje są w edytorze UI HA i YAML:
+
+| Parametr | Domyślnie | Znaczenie |
+| --- | --- | --- |
+| action_layout | buttons | Zwykłe przyciski; steps to opcjonalne Kiedy / Uruchom. |
+| hide_actions_without_selection | true | Działania po wybraniu urządzenia; aktywne Auto zawsze można anulować. |
+| show_change_notice | false | Dodatkowy opis Zmieniono wybór. |
+| show_idle_history | false | Dawne szczegóły na pustej karcie. |
+| show_change_plan_button | false | Dodatkowe Zmień plan; programy można zmieniać bezpośrednio. |
+
+Pozostałe opcje karty zachowują zapisane wartości. Pełny przykład jest w CARD-CONFIG-0.15.14.yaml. Różne programy zapisujemy jako cycle_programs w żądaniu i cyclePrograms w ustawieniach planu. W wykonaniu utrwalamy profil i kolejność każdego cyklu, a zamrożona biblioteka obejmuje wszystkie użyte profile. Przeplanowanie zachowuje stare wykonanie i dodaje nowy zapis rozliczeniowy. Nie kasujemy historii ani ustawień; nie kopiujemy dodatkowych surowych pomiarów. Nie zmieniamy taryfy, końcowej prognozy PV ani uczenia dostawców.
+
+Wymagane: aplikacja, integracja i karta 0.15.14. Starsza aplikacja pokaże prośbę o aktualizację przy próbie nowych funkcji. Zapisane wcześniejsze plany i Auto pozostają obsługiwane.

@@ -161,7 +161,7 @@ class PlanExecutor:
                 status = cycle.get("status", "pending")
                 self.data["commands"][identity] = {"planId": execution["planId"], "key": cycle["key"], "entity": cycle["switchEntity"], "start": cycle["start"], "end": cycle["end"], "status": status if status in TERMINAL or status == "dispatching" else "pending", "at": cycle.get("commandAt"), "powerEntity": cycle.get("powerEntity"), "startThresholdW": cycle.get("startThresholdW", 10)}
             for identity, command in self.data["commands"].items():
-                if identity not in active_keys and command["status"] == "pending":
+                if identity not in active_keys and command["status"] in ("pending", "held"):
                     command["status"] = "cancelled"
             # Keep recent execution identities across app responses and HA restarts.
             self.data["commands"] = dict(list(self.data["commands"].items())[-200:])
@@ -174,6 +174,14 @@ class PlanExecutor:
             except Exception:
                 self.data = previous_data
                 raise
+            self._schedule()
+
+    async def async_hold_remaining(self):
+        async with self.lock:
+            for command in self.data["commands"].values():
+                if command["status"] in ("pending", "blocked"):
+                    command["status"] = "held"
+            await self._save()
             self._schedule()
 
     async def async_hold_cycle(self, plan_id, cycle_key):

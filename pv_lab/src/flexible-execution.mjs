@@ -9,7 +9,7 @@ export function autoCycleCounts(raw){
 }
 export const executionsOf=s=>[s.execution,s.lastExecution,...(s.previousExecutions||[])].filter(Boolean);
 export const remainingCycles=s=>(s.execution?.cycles||[]).filter(c=>['pending','blocked'].includes(c.status));
-export function remainingRequest(state){return {...structuredClone(state.request||{}),counts:Object.fromEntries(['zmywarka','pralka'].map(id=>[id,remainingCycles(state).filter(c=>c.deviceId===id).length]))};}
+export function remainingRequest(state){return {...structuredClone(state.request||{}),cycle_programs:Object.fromEntries(['zmywarka','pralka'].map(id=>[id,remainingCycles(state).filter(c=>c.deviceId===id).sort((a,b)=>a.start-b.start).map(c=>({profileId:c.profileId??null,variant:c.variant||state.request?.variants?.[id]||'typical'}))])),counts:Object.fromEntries(['zmywarka','pralka'].map(id=>[id,remainingCycles(state).filter(c=>c.deviceId===id).length]))};}
 function programme(device,input,library,profileId,variant){
  const entry=input.entries?.find(e=>e.deviceId===device.id||e.powerEntity===device.powerEntity);
  const profile=profileId===undefined?null:library.profiles.find(p=>p.id===profileId&&(p.deviceId?p.deviceId===device.id:p.source?.powerEntity===device.powerEntity));
@@ -38,7 +38,7 @@ export function reconcileRuns(state,activity,config,input,library,now=Date.now()
    const next=remainingCycles(state).filter(c=>c.powerEntity===d.powerEntity).sort((a,b)=>a.start-b.start)[0];
    if(next){execution=state.execution;cycle=next;cycle.status='manual';cycle.manualAt=start;cycle.observedSource='wykryty samodzielny start poza harmonogramem';execution.revision++;execution.reviewMessage='Wykryto samodzielny start — ten cykl nie zostanie ponownie włączony.';}
   }
-  let program;try{program=programme(device,execution?.plannerInput||input,execution?.library||library);}catch{program={profileId:null,variant:'typical',label:d.estimateSource||'Niepotwierdzony program',curve:d.curve?{wh:d.curve.wh,duration:d.curve.duration,kWh:d.curve.kWh,source:d.estimateSource}:null};}
+  let program;try{program=programme(device,execution?.plannerInput||input,execution?.library||library,cycle?.profileId??undefined,cycle?.variant);}catch{program={profileId:null,variant:'typical',label:d.estimateSource||'Niepotwierdzony program',curve:d.curve?{wh:d.curve.wh,duration:d.curve.duration,kWh:d.curve.kWh,source:d.estimateSource}:null};}
   session={id:randomUUID(),deviceId:device.id,powerEntity:device.powerEntity,start,detectedAt:now,end:null,planId:execution?.planId||null,cycleKey:cycle?.key||null,program,changes:[],source:cycle?.status==='manual'?'samodzielny start':'pomiar mocy'};sessions.push(session);changed=true;
   if(cycle){cycle.actualStart=start;cycle.observedStatus='running';cycle.observedMessage='Wykryto pracę urządzenia.';cycle.sessionId=session.id;}
  }

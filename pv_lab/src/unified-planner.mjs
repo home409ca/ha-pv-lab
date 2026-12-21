@@ -1,4 +1,4 @@
-import {washerFinishTime,laundryWindows} from './laundry-window.mjs';
+import {washerFinishTime,laundryWindows,cycleLaundryWindows} from './laundry-window.mjs';
 import {comparePlanPreference,sufficientPower} from '../public/tariff-preference.js';
 import {preferTariffStart} from './tariff-preference.mjs';
 import {compareAutoPlans,riskCost} from './auto-policy.mjs';
@@ -39,12 +39,13 @@ export function validateUnified(raw,c,library,optimizer){
   if(e.finishDate&&(!/^\d{4}-\d\d-\d\d$/.test(e.finishDate)||!Number.isFinite(Date.parse(e.finishDate+'T12:00:00Z'))))throw new Error('Sprawdź datę zakończenia.');
   if(e.finishDate&&!e.finishBy)throw new Error('Przy dacie zakończenia podaj również godzinę.');
   if(e.profileId){const p=library.profiles.find(p=>p.id===e.profileId);if(!p?.variants[e.variant])throw new Error('Profil lub wariant urządzenia nie jest dostępny. Wybierz go ponownie.');e.powerEntity||=p.source?.powerEntity||c.appliances.find(a=>a.id===p.deviceId)?.powerEntity||'';}
-  validateOptimizer({...structuredClone(optimizer),devices:[task(e,0,0,1e15)]});
+  if(e.cyclePrograms!==undefined&&(!Array.isArray(e.cyclePrograms)||e.cyclePrograms.length>8))throw new Error('Sprawdź programy kolejnych cykli.');
+  for(let i=0;i<Math.max(1,e.count);i++){const d=task(e,i,0,1e15);if(d.profileId){const p=library.profiles.find(p=>p.id===d.profileId);if(!p?.variants?.[d.variant]||(p.deviceId&&e.deviceId&&p.deviceId!==e.deviceId))throw new Error('Niepoprawny program kolejnego cyklu.');}validateOptimizer({...structuredClone(optimizer),devices:[d]});}
  }
  if(count>8)throw new Error('Można zaplanować najwyżej 8 cykli łącznie.');
  return next;
 }
-function task(e,i,earliest,deadline){return {...e.template,id:e.id+'_'+(i+1),name:e.name+' · cykl '+(i+1),enabled:true,powerEntity:e.powerEntity,profileId:e.profileId||null,variant:e.variant,energyKWh:e.energyKWh,durationMinutes:e.durationMinutes,earliest:Math.max(earliest,e.template?.earliest??0),deadline:Math.min(deadline,e.template?.deadline??Infinity),allowedHours:e.template?.allowedHours||[[0,1440]],skipWeekends:e.template?.skipWeekends||false,priority:e.template?.priority||5};}
+function task(e,i,earliest,deadline){return {...e.template,id:e.id+'_'+(i+1),name:e.name+' · cykl '+(i+1),enabled:true,powerEntity:e.powerEntity,sequenceGroup:e.sequenceGroup||e.id,sequenceIndex:e.sequenceIndex??i,profileId:e.cyclePrograms?.[i]?.profileId??e.profileId??null,variant:e.cyclePrograms?.[i]?.variant||e.variant,energyKWh:e.energyKWh,durationMinutes:e.durationMinutes,earliest:Math.max(earliest,e.template?.earliest??0),deadline:Math.min(deadline,e.template?.deadline??Infinity),allowedHours:e.template?.allowedHours||[[0,1440]],skipWeekends:e.template?.skipWeekends||false,priority:e.template?.priority||5};}
 export function expandUnified(input,c,library,optimizer,now){
  const s=validateUnified(input,c,library,optimizer),range=planRange(s,c,now),settings=structuredClone(optimizer);
  if(range.latest<=range.earliest)throw new Error('Wybrany zakres już minął. Wybierz dziś, jutro lub nowe daty.');
@@ -52,7 +53,7 @@ export function expandUnified(input,c,library,optimizer,now){
  settings.horizonHours=range.latest-now<=48*H?48:range.latest-now<=72*H?72:168;settings.balanceMode=s.mode;settings.devices=[];
  const lastDay=localParts(range.latest-1,c.timezone).date,deadlines=new Map();
  for(const e of s.entries.filter(e=>e.count))if(e.finishBy){const deadline=parseLocalInput((e.finishDate||lastDay)+'T'+e.finishBy,c.timezone),key=e.powerEntity||e.id;deadlines.set(key,Math.min(deadlines.get(key)??Infinity,deadline));}
- for(const e of s.entries)for(let i=0;i<e.count;i++)settings.devices.push({...task(e,i,range.earliest,Math.min(range.latest,deadlines.get(e.powerEntity||e.id)??Infinity)),finishWindows:laundryWindows(e,range,c.timezone)});
+ for(const e of s.entries)for(let i=0;i<e.count;i++)settings.devices.push({...task(e,i,range.earliest,Math.min(range.latest,deadlines.get(e.powerEntity||e.id)??Infinity)),finishWindows:cycleLaundryWindows(e,i,range,c.timezone)});
  return {settings,range};
 }
 const rounded=v=>Math.round(v*1e8);
@@ -95,7 +96,7 @@ function search(ctx,prepared,objective,comparisons=[]){
 }
 function materialize(ctx,prepared,assignments,objective,stats,range){
  const total=metrics(ctx,assignments),{slots,groups,costs,resources,...summary}=total;
- const devices=prepared.map(p=>{const a=assignments.find(a=>a.device.id===p.device.id);return {id:p.device.id,name:p.device.name,powerEntity:p.device.powerEntity||null,curve:p.curve,energyKWh:p.curve.kWh,durationMinutes:p.curve.duration/60000,scheduled:a?candidate(ctx,p.device,p.curve,a.start,reservations(ctx,assignments,p.device.id)):null,status:a?'gotowe':'Brak pełnego okna: termin zakończenia, kolejność cykli, prognoza lub limit poboru.'};});
+ const devices=prepared.map(p=>{const a=assignments.find(a=>a.device.id===p.device.id);return {id:p.device.id,profileId:p.device.profileId,variant:p.device.variant,sequenceGroup:p.device.sequenceGroup,sequenceIndex:p.device.sequenceIndex,name:p.device.name,powerEntity:p.device.powerEntity||null,curve:p.curve,energyKWh:p.curve.kWh,durationMinutes:p.curve.duration/60000,scheduled:a?candidate(ctx,p.device,p.curve,a.start,reservations(ctx,assignments,p.device.id)):null,status:a?'gotowe':'Brak pełnego okna: termin zakończenia, kolejność cykli, prognoza lub limit poboru.'};});
  const sequence=new Map();for(const d of devices.filter(d=>d.scheduled).sort((a,b)=>a.scheduled.start-b.scheduled.start||a.id.localeCompare(b.id))){const group=d.id.slice(0,d.id.lastIndexOf('_')),n=(sequence.get(group)||0)+1;sequence.set(group,n);d.name=d.name.replace(/ · cykl \d+$/,' · cykl '+n);}
  const assigned=[];for(const a of [...assignments].sort((a,b)=>a.start-b.start||a.device.id.localeCompare(b.device.id))){const d=devices.find(d=>d.id===a.device.id);d.accounting=candidate(ctx,a.device,a.curve,a.start,reservations(ctx,assigned));d.accounting.balancingKWh=ctx.s.balanceMode==='instant'?0:Math.max(0,d.accounting.physicalImportKWh-d.accounting.additionalImportKWh);assigned.push(a);}
  return {version:1,calculatedAt:ctx.now,validUntil:Math.floor(ctx.now/Q)*Q+Q,range,horizonHours:ctx.s.horizonHours,mode:ctx.s.balanceMode,objective,status:devices.length?(assignments.length===devices.length?'Pełny plan':'Plan niepełny — sprawdź brakujące cykle'):'Dodaj cykle urządzeń',devices,schedule:{...summary,cheapestFoundCost:stats.cheapestFoundCost,surchargeLimit:objective==='cost'?PLAN_COST_TOLERANCE:0,scenarioCosts:costs,devices:assignments.length,requested:devices.length,startsAt:assignments.length?Math.min(...assignments.map(a=>a.start)):null,finishesAt:assignments.length?Math.max(...assignments.map(a=>a.start+a.curve.duration)):null,method:'Różne kolejności, trzy punkty startowe i dwa przejścia poprawek; bez gwarancji globalnego minimum.',evaluated:stats.evaluated,distinct:stats.distinct},timeline:ctx.quarterRows.filter(r=>r.end>range.earliest&&r.start<range.latest).map(r=>{let deviceKWh=0;for(let at=r.start;at<r.end;at+=STEP)deviceKWh+=slots.get(at)||0;return {...r,deviceKWh,netWithDevicesKWh:r.netKWh===null?null:r.netKWh+deviceKWh};}),load:ctx.load.summary,prices:ctx.prices,errors:ctx.errors,warnings:ctx.warnings};

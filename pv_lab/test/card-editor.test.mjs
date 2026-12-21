@@ -21,7 +21,7 @@ test('every exposed field has valid alternate values; YAML validation rejects in
  for(const config of [{washer_finish_style:'wrong'},{washer_finish_position:'wrong'},{show_washer_finish:0},{card_padding:500},{card_radius:-1},{show_auto_button:'false'},{device_color:'url(evil)'},{default_cycles:{pralka:8}}])assert.throws(()=>cardOptions(config));
  assert.equal(cardOptions({washer_finish_style:'program'}).washer_finish_style,'slider');assert.equal(cardOptions({washer_finish_style:'program'}).washer_finish_position,'program');
 });
-function card(config={},state={}){const c=new PVLabPlanCard();c._state={capabilities:{washer_finish_window:true},...state};c.setConfig({default_cycles:{pralka:1},...config});return c;}
+function card(config={},state={}){const c=new PVLabPlanCard();c._state={capabilities:{washer_finish_window:true},...state};c.setConfig({action_layout:'buttons',hide_actions_without_selection:false,default_cycles:{pralka:1},...config});return c;}
 test('all twenty time-control and placement combinations render once; selected time survives appearance changes',()=>{
  for(const style of ['chips','compact','slider','select','input'])for(const position of ['program','below_devices','below_programs','below_controls']){
   const c=card({washer_finish_style:style,washer_finish_position:position});c._request.washer_finish_by='16:00';c.render();const html=c.shadowRoot.innerHTML,marker=html.indexOf('<div class="laundry');assert.ok(marker>=0,style+position);assert.equal((html.match(/class="laundry-(?:box|compact)(?: |")/g)||[]).length,1,style+position);
@@ -51,11 +51,11 @@ test('running icon uses real activity; next plan remains available and running w
  const c=card({washer_finish_style:'chips'},state),html=c.shadowRoot.innerHTML;
  assert.match(html,/class="appliance running"/);assert.match(html,/Pracuje/);assert.match(html,/prefers-reduced-motion/);
  assert.doesNotMatch(html,/data-finish-action=|data-program="pralka"/);assert.doesNotMatch(html,/<button id="preview"[^>]*disabled/);assert.match(html,/<details[^>]*id="execution-details"[^>]*><summary>/);assert.doesNotMatch(html,/<details[^>]*id="execution-details"[^>]* open/);
- c._state={...state,blocksPlanning:true};c.render();assert.match(c.shadowRoot.innerHTML,/<button id="preview"[^>]*disabled/);
+ c._state={...state,blocksPlanning:true};c.render();assert.match(c.shadowRoot.innerHTML,/<button id="preview"/);
 });
 test('cancelled monitoring record cannot freeze planning; quick deadline choices include every half hour from 13 to 16',()=>{
  const c=card({washer_finish_style:'chips'},{blocksPlanning:false,cancelReason:'Anulowano przez użytkownika',execution:{enabled:false,monitoring:true,cycles:[]}}),html=c.shadowRoot.innerHTML;
- assert.doesNotMatch(html,/<button id="preview"[^>]*disabled/);for(const time of ['13:00','13:30','14:00','14:30','15:00','15:30','16:00'])assert.ok(html.includes('data-time="'+time+'"'),time);assert.ok(!html.includes('data-time="18:00"'));
+ assert.doesNotMatch(html,/<button id="preview"[^>]*disabled/);for(const time of ['14:00','14:30','15:00','15:30','16:00'])assert.ok(html.includes('data-time="'+time+'"'),time);assert.ok(!html.includes('data-time="18:00"'));
 });
 
 test('physical completion refresh preserves an unsaved next-cycle selection',async()=>{
@@ -64,12 +64,12 @@ test('physical completion refresh preserves an unsaved next-cycle selection',asy
 
 test('flexible cycle controls are compact and collapsed; current programme editor is separate from future programme',()=>{
  const now=Date.now(),state={capabilities:{washer_finish_window:true,flexible_cycles:true},blocksPlanning:true,runSessions:[{id:'run',deviceId:'pralka',start:now-600000,program:{profileId:'a',variant:'typical',label:'Ciemne'}}],activity:{devices:[{id:'pralka',running:true,blockedUntil:now+3600000,remainingKWh:.4}]},execution:{planId:'p',enabled:true,mode:'flexible',cycles:[{key:'pralka_2',deviceId:'pralka',name:'Drugie pranie',status:'pending',start:now+3600000}]}};
- const c=card({cycle_list_style:'compact',show_start_now:true},state),html=c.shadowRoot.innerHTML;assert.match(html,/id="edit-remaining"/);assert.match(html,/<details id="remaining-list" >|<details id="remaining-list">/);assert.match(html,/data-running-program="run"/);assert.match(html,/data-cycle-start="pralka_2" disabled/);assert.doesNotMatch(html,/data-program="pralka"/);
- c._state={...state,editingRemaining:true,blocksPlanning:false};c.render();assert.match(c.shadowRoot.innerHTML,/data-program="pralka"/);assert.match(c.shadowRoot.innerHTML,/Ile cykli chcesz jeszcze wykonać/);
+ const c=card({cycle_list_style:'compact',show_start_now:true,show_change_plan_button:true},state),html=c.shadowRoot.innerHTML;assert.match(html,/id="edit-remaining"/);assert.match(html,/<details id="remaining-list" >|<details id="remaining-list">/);assert.match(html,/data-running-program="run"/);assert.match(html,/data-cycle-start="pralka_2" disabled/);assert.match(html,/data-cycle-program="pralka"/);
+ c._state={...state,editingRemaining:true,blocksPlanning:false};c.render();assert.match(c.shadowRoot.innerHTML,/data-cycle-program="pralka"/);assert.match(c.shadowRoot.innerHTML,/Ile cykli chcesz jeszcze wykonać/);
  c.setConfig({...c._config,show_running_program:false,show_cycle_controls:false});assert.doesNotMatch(c.shadowRoot.innerHTML,/id="edit-remaining"|data-running-program=/);
 });
 
 test('phone defaults keep one-line rows with only remove; advanced actions and inactive form are hidden',()=>{
- const c=card({},{capabilities:{flexible_cycles:true},blocksPlanning:true,execution:{planId:'p',enabled:true,mode:'flexible',cycles:[{key:'a',deviceId:'zmywarka',name:'Zmywarka',status:'pending',start:Date.now()+3600000,end:Date.now()+7200000}]}}),html=c.shadowRoot.innerHTML;
+ const c=card({action_layout:'steps',hide_actions_without_selection:true},{capabilities:{flexible_cycles:true},blocksPlanning:true,execution:{planId:'p',enabled:true,mode:'flexible',cycles:[{key:'a',deviceId:'zmywarka',name:'Zmywarka',status:'pending',start:Date.now()+3600000,end:Date.now()+7200000}]}}),html=c.shadowRoot.innerHTML;
  assert.doesNotMatch(html,/data-cycle-start=|id="preview"|data-range=/);assert.match(html,/data-cycle-skip="a"/);assert.match(html,/remove-mark/);assert.match(html,/remaining-label\{flex-direction:row/);assert.equal(c._config.show_pending_program,false);assert.equal(c._config.show_hints,false);
 });

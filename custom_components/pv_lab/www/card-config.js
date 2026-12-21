@@ -1,4 +1,5 @@
 export const CARD_DEFAULTS={
+ action_layout:'buttons',hide_actions_without_selection:true,show_change_notice:false,show_idle_history:false,show_change_plan_button:false,
  title:'Zaplanuj uruchomienie',entry_id:'',layout:'compact',show_header:true,max_plans:3,
  show_energy_bar:true,show_pv_surplus:true,show_details:true,show_program_variants:true,
  show_program_in_device:false,show_program_duration:true,show_program_energy:true,
@@ -28,6 +29,11 @@ export const CARD_FIELDS=[
  field('hide_form_during_plan','plans','Ukryj formularz, gdy plan jest aktywny'),
  field('show_running_program','programs','Pozwól wskazać faktycznie uruchomiony program'),
  field('show_cycle_controls','plans','Pokaż sterowanie pozostałymi cyklami'),
+ field('action_layout','basics','Przyciski działania','select',{choices:{steps:'Kiedy / Uruchom',buttons:'Dziś / Jutro / Zaplanuj / Auto'}}),
+ field('hide_actions_without_selection','basics','Ukryj działania bez wybranego urządzenia'),
+ field('show_change_notice','details','Komunikat o zmianie wyboru'),
+ field('show_idle_history','details','Szczegóły i historia również w pustej karcie'),
+ field('show_change_plan_button','plans','Osobny przycisk Zmień plan'),
  field('entry_id','basics','Instalacja PV Lab','entry',{help:'Przy jednej integracji pozostaw wybór automatyczny.'}),
  field('title','basics','Tytuł karty','text'),field('show_header','basics','Pokaż nagłówek'),
  field('layout','appearance','Układ','select',{choices:{compact:'Kompaktowy',full:'Pełny'}}),

@@ -1,3 +1,13 @@
+# Karta PV Lab 0.15.14 — bieżące działanie
+
+Zaktualizuj aplikację i integrację HACS do 0.15.14, zrestartuj HA i odśwież dashboard. Pełne opcje: CARD-CONFIG-0.15.14.yaml; wszystkie są też w wizualnym edytorze karty.
+
+Domyślnie karta zaczyna od dwóch urządzeń. Po wyborze pokazuje zwykłe Dziś / Jutro / Zaplanuj / Auto. Rozwijane Kiedy / Uruchom jest tylko opcją action_layout: steps. Auto wymaga wybrania urządzenia; Anuluj gasi oba tryby i usuwa przyszłe polecenia, zachowując obserwację już pracujących urządzeń.
+
+Pod wybranym urządzeniem pasek ma osobny program dla każdego przyszłego uruchomienia. Zmiana programu, liczby, dnia lub godziny zakończenia podczas Auto aktualizuje pozostały plan bez resetowania 10 minut. Lokalny harmonogram jest wstrzymywany na czas zmiany. Przy błędzie pozostaje wstrzymany — popraw wybór lub anuluj.
+
+Ostatnie pranie do 16:00 oznacza koniec 13:00–16:00. Wcześniejsze prania mogą skończyć się wcześniej. Szybkie godziny 14:00–16:00 co pół godziny; pozostałe pod Inna. Krótki wybór, lista, suwak i wpisywanie pozostają konfigurowalne. Stare opisy poniżej opisują wcześniejsze wersje; aktualne różnice i pełna instrukcja są w rozdziale 54 instrukcji PV Lab.
+
 # Zaplanuj uruchomienie — PV Lab 0.9.4
 
 Zaktualizuj aplikację i integrację HACS, uruchom ponownie HA i odśwież dashboard. Dodaj kartę Zaplanuj uruchomienie albo użyj:

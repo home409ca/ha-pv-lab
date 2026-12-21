@@ -12,3 +12,5 @@ export function laundryWindows(entry,range,zone){
  }return windows;
 }
 export const fitsLaundryWindow=(windows,end)=>!windows||windows.some(([a,b])=>end>=a&&end<=b);
+
+export function cycleLaundryWindows(entry,index,range,zone){const windows=laundryWindows(entry,range,zone);return windows&&index<entry.count-1?[[range.earliest,Math.max(...windows.map(w=>w[1]))]]:windows;}

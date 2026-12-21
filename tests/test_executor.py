@@ -232,3 +232,17 @@ class ExecutorTests(unittest.IsolatedAsyncioTestCase):
         await self.executor.async_due()
         self.service.assert_not_awaited()
         self.assertTrue(any(c["status"]=="blocked" for c in self.executor.data["commands"].values()))
+
+    async def test_preference_update_holds_all_future_commands_until_replaced(self):
+        plan = self.plan(count=2)
+        await self.executor.async_accept(plan)
+        await self.executor.async_hold_remaining()
+        self.assertTrue(all(c["status"]=="held" for c in self.executor.data["commands"].values()))
+        await self.executor.async_accept(plan)
+        self.at += 60000
+        await self.executor.async_due()
+        self.service.assert_not_awaited()
+        changed = copy.deepcopy(plan)
+        changed["execution"]["planId"] = "replacement"
+        await self.executor.async_accept(changed)
+        self.assertTrue(all(c["status"]=="cancelled" for key,c in self.executor.data["commands"].items() if key.startswith("p|")))

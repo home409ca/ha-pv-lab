@@ -1,3 +1,12 @@
+# 0.15.14
+
+- Karta: zwykłe przyciski Dziś / Jutro / Zaplanuj / Auto pozostają domyślne. Opcjonalny układ Kiedy / Uruchom jest dostępny w edytorze UI i YAML.
+- Pusta karta pokazuje same urządzenia. Ukryte domyślnie: działania bez wyboru, stara historia, komunikat o zmianie i przycisk Zmień plan. Bez pustej sekcji Zaplanowane 0. Anulowanie resetuje wybór i gasi oba tryby Auto.
+- Nowe Auto wymaga wybrania urządzeń. Zmiana liczby, programu, dni lub końca prania w aktywnym Auto aktualizuje pozostały plan. Usunięcie ostatniego wybranego urządzenia anuluje Auto. Nie restartuje dziesięciominutowego przygotowania.
+- Osobny program każdego przyszłego cyklu: podział paska na 1–3 części pod urządzeniem; w podzielonym pasku same nazwy, bez kWh i czasu. Główny kafelek nie pokazuje programu przed planowaniem.
+- Zakończenie prania: szybkie godziny 14:00–16:00 co pół godziny. Okno maksymalnego leżenia dotyczy ostatniego prania; wcześniejsze kończą się przed nim, bez niepotrzebnego dolnego ograniczenia. Kolejność różnych programów tego samego sprzętu jest zachowana.
+- Zmiana przyszłego planu najpierw wstrzymuje lokalne polecenia HA, a potem zastępuje plan. Błąd pozostawia polecenia wstrzymane. Trwające cykle, ustawienia, historia i rozliczenia pozostają zachowane; brak zmiany końcowej prognozy PV i cen taryfy.
+
 # 0.15.13
 
 - Elastyczne cykle: rozpoznanie samodzielnego startu rozlicza następne uruchomienie tego sprzętu w aktywnym zakresie. Trwające cykle są zapamiętywane oddzielnie od przyszłych, również poza planem.

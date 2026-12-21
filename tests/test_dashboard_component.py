@@ -58,8 +58,8 @@ class DashboardComponentTests(unittest.IsolatedAsyncioTestCase):
         self.hass.http.async_register_static_paths.assert_awaited_once()
         self.js.assert_called_once()
         paths = self.hass.http.async_register_static_paths.call_args.args[0]
-        self.assertEqual([path[0] for path in paths], ["/pv_lab_frontend/0.15.13", "/pv_lab_frontend"])
-        self.assertEqual(self.js.call_args.args[1], "/pv_lab_frontend/0.15.13/pv-lab-plan-card.js?v=0.15.13")
+        self.assertEqual([path[0] for path in paths], ["/pv_lab_frontend/0.15.14", "/pv_lab_frontend"])
+        self.assertEqual(self.js.call_args.args[1], "/pv_lab_frontend/0.15.14/pv-lab-plan-card.js?v=0.15.14")
         self.assertTrue((ROOT / "www/pv-lab-plan-card.js").is_file())
 
     async def test_card_is_registered_before_offline_app_aborts_entry_setup(self):
@@ -149,3 +149,18 @@ class DashboardComponentTests(unittest.IsolatedAsyncioTestCase):
             await namespace['async_setup_entry'](self.hass,self.coordinator.entry)
         executor.async_stop.assert_awaited_once()
         self.assertNotIn('entry',self.hass.data['pv_lab'])
+
+    async def test_preference_change_holds_timers_before_network_and_does_not_restore_on_failure(self):
+        events=[]
+        async def hold(): events.append("held")
+        async def fail(*args):
+            self.assertEqual(events,["held"])
+            raise ValueError("Nie mieści się nowy termin")
+        executor=types.SimpleNamespace(async_hold_remaining=AsyncMock(side_effect=hold), async_accept=AsyncMock())
+        self.coordinator.executor=executor
+        request={"id":9,"type":"pv_lab/device_schedule","entry_id":"entry","action":"update_plan","execution_schema":1,"counts":{"pralka":1,"zmywarka":0},"range":"tomorrow","washer_finish_by":"15:30","cycle_programs":{"pralka":[{"profileId":"a","variant":"typical"}]}}
+        with patch.object(self.module,"device_schedule",AsyncMock(side_effect=fail)):
+            await self.module.ws_schedule(self.hass,self.connection,request)
+        executor.async_hold_remaining.assert_awaited_once()
+        executor.async_accept.assert_not_awaited()
+        self.connection.send_error.assert_called_once()
