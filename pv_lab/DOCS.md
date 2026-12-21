@@ -1,8 +1,8 @@
 # PV Lab — pełna instrukcja użytkownika
 
-<!-- pv-lab-manual-version: 0.15.12 -->
+<!-- pv-lab-manual-version: 0.15.13 -->
 
-**Wersja aplikacji i instrukcji: 0.15.12.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
+**Wersja aplikacji i instrukcji: 0.15.13.** Instrukcja opisuje obecny kod, również warunki braku wyniku. Wartości domyślne można zmienić.
 
 ## 1. Cel i zasada działania
 
@@ -2149,3 +2149,72 @@ Szybkie przyciski pokazują Bez limitu oraz 13:00, 13:30, 14:00, 14:30, 15:00, 1
 Retencja dotychczasowych dzienników i historii nie zmienia się. Do istniejącego planu dopisywane są czasy, źródło potwierdzenia, wynik okna oraz zwięzłe decyzje Auto, bez powielania pełnych krzywych. Nie usuwamy surowej historii profili, komentarzy, ustawień ani oryginalnego zapisu prognozy. Dane odzyskiwane są z zapisów użytkownika; prywatna kopia nie jest elementem aktualizacji.
 
 Zaktualizuj aplikację i integrację HACS do 0.15.12, zrestartuj integrację/Home Assistant i odśwież dashboard. Konfiguracja YAML pozostaje zgodna z 0.15.11; brak nowych wymaganych parametrów. Nie trzeba importować kopii ponownie ani usuwać zapisów. Kontroluj fizyczne zakończenie bieżących urządzeń przed restartem HA; aktualizacja nie wysyła poleceń wyłączenia.
+
+
+## 53. Trwające urządzenia i niezależne pozostałe cykle (0.15.13)
+
+### 53.1. Dwie osobne listy
+
+PV Lab oddziela to, co fizycznie pracuje, od tego, co chcesz jeszcze uruchomić. Przykład: zatwierdzono dwie pralki i dwie zmywarki; pierwsza pralka i pierwsza zmywarka wystartowały. Pozostają jedna pralka i jedna zmywarka. Zmiana kolejnych uruchomień nie usuwa pomiarów pierwszych cykli i nie wysyła wyłączenia.
+
+Fizyczny start rozpoznajemy z mocy, po potwierdzonym aktywnym poborze. Wysłanie switch.turn_on i sam stan on nie dowodzą rozpoczęcia programu. Gdy w zakresie aktywnego planu wykryto samodzielny start, zużywa on najbliższy niewykonany cykl tego sprzętu. Oznaczenie manual zapobiega ponownemu poleceniu dla tego samego cyklu. Jedno wykryte uruchomienie nie zalicza dwóch cykli. Start poza uzgodnionym zakresem pozostaje osobnym wykrytym uruchomieniem; nie pomniejsza samoczynnie jutrzejszego planu.
+
+Jeśli urządzenie już pracowało przed utworzeniem nowego planu, liczby wskazywane w nowym planie oznaczają dodatkowe uruchomienia po jego zwolnieniu. Wcześniejszy cykl nie jest liczony drugi raz.
+
+### 53.2. Faktycznie uruchomiony program
+
+Rozwiń Program bieżący i wybierz zapisany program właściwego urządzenia. To opis tego, co ustawiłeś na pralce lub zmywarce; nie przeprogramowuje elektroniki sprzętu. Wybór zamraża przebieg profilu i aktualizuje przewidywany koniec oraz pozostałą energię liczonych od wykrytego początku. Przyszłe kwadranse i krótsze odcinki modelu domu uwzględniają pozostałą część przebiegu. Zmiana nie rozpoczyna całego profilu ponownie od chwili kliknięcia i nie podmienia profilu przyszłych cykli.
+
+Zachowany zostaje pierwotny plan oraz lista zmian faktycznego programu z czasami. Profil dłuższego trwającego cyklu nie jest zastępowany krótszym programem wybranym tylko dla kolejnego prania. Po przekroczeniu przewidywanego końca urządzenie nadal jest zajęte, dopóki pomiar nie potwierdzi bezczynności. Brak danych nie staje się potwierdzonym końcem.
+
+### 53.3. Zmiana pozostałego planu
+
+Naciśnij Zmień plan. Integracja najpierw wycofuje przyszłe lokalne timery, a aplikacja zachowuje trwające cykle i wycofuje niezrealizowaną resztę. Jednorazowe i ciągłe Auto są zatrzymywane na czas ręcznej zmiany. Formularz pokazuje liczbę pozostałych uruchomień.
+
+Możesz ustawić np. pralka 1 i zmywarka 0, zmienić program kolejnego prania i zakończenie, wybrać Dziś/Jutro oraz nacisnąć Zaplanuj. Wybierasz propozycję i zatwierdzasz ją jak dotychczas. Rezerwacja trwającego sprzętu i jego obciążenie są uwzględnione. Stare wycofane terminy nie pozostają równocześnie uzbrojone. Jeżeli po wycofaniu zrezygnujesz z nowego planu, przyszłe cykle pozostają wycofane, a rozpoczęte są nadal obserwowane.
+
+To świadome przejście do edycji, a nie zwykły odczyt. Samo rozwinięcie szczegółów lub zmiana wyglądu karty nie wycofuje poleceń. Przy awarii połączenia lokalne wycofanie nie jest automatycznie cofane; powtórz operację po przywróceniu połączenia.
+
+### 53.4. Pojedynczy cykl: Teraz lub Usuń
+
+W sekcji Zaplanowane są pozostałe godziny. Przy wybranej zwiniętej liście rozwiń Godziny uruchomień. Usuń od razu usuwa wybrane niewykonane uruchomienie z bieżącej listy. Ślad wycofania pozostaje w historii, bez pozostawiania przekreślonego wiersza w aktywnym planie. Teraz przekłada tylko ten cykl na najbliższe sekundy i uzbraja jedno polecenie przez integrację HA. Wymaga potwierdzonej bezczynności, zachowania zakresu, okna zakończenia i braku kolizji z innymi cyklami tego samego sprzętu. Gdy ograniczenia nie pozwalają na start, pokaże się powód; użyj edycji pozostałych cykli. Urządzenia różnego typu mogą pracować jednocześnie, jeśli plan i limity na to pozwalają.
+
+To ręczna decyzja użytkownika, więc nie wymaga progów oszczędności Auto i może zmienić termin zamrożony dla automatycznego przeplanowania. Nie omija fizycznej dostępności ani terminu wyjęcia. Nie traktujemy starej wyceny jako nowego kosztu zmienionych godzin; aby poznać nową prognozę kosztu, przelicz pozostały plan. Podczas zmiany pojedynczy lokalny timer jest wstrzymywany. Utrata połączenia pozostawia go wstrzymanym, a nie uruchomionym według starej godziny.
+
+Tuż przed wysłaniem polecenia HA sprawdza również świeży pobór W/kW. Jeżeli sprzęt już pobiera moc ponad próg rozpoczęcia, polecenie nie jest powielane, a polecenie jest blokowane. Powiązanie z wykrytym uruchomieniem odbywa się na podstawie pomiarów; nadal pracujący pierwszy cykl nie zalicza następnego. Stan switch on bez aktywnego poboru nie blokuje uzgodnionego włączenia. Nie ponawiamy niepewnych poleceń po restarcie i nie wysyłamy switch.turn_off.
+
+Jeżeli w terminie kolejnego cyklu poprzedni nadal pracuje, następne polecenie otrzymuje blokadę. Przelicz pozostałe cykle; nie uruchamiamy ich równocześnie na tym samym sprzęcie. Pralka musi być fizycznie rozładowana i ponownie przygotowana przez użytkownika — sygnał do switcha nie przekłada prania.
+
+### 53.5. Auto i interfejs
+
+Przy zaznaczonych liczbach Auto zachowuje ten zestaw, maksymalnie osiem cykli łącznie. Po dziesięciu minutach bierze pod uwagę wybrane urządzenia z wyłączonymi switchami. Bez zaznaczenia urządzeń pozostaje dotychczasowa opcja: po jednym cyklu dla każdego wyłączonego switcha. Auto ciągłe przechowuje wybrane liczby i programy na kolejne przygotowania w dniu wykrycia wyłączenia. Nie dopisuje co pół godziny nowych kopii tych samych cykli.
+
+Na karcie widoczne jest krótkie podsumowanie pozostałych cykli. Domyślnie lista pokazuje nazwę i godziny uruchomienia, przycisk Teraz oraz Usuń. Zmień plan otwiera ponowny wybór cykli. Rozwijanie listy można włączyć w konfiguracji; faktyczne programy i historia pozostają zwinięte. Podczas aktywnego planu formularz dat i obliczania jest domyślnie schowany, zamiast wyświetlać wyszarzone przyciski. Naciśnięcie licznika urządzenia również otwiera edycję i wycofuje stare przyszłe terminy. Gdy realizacja zmieniła się po zatwierdzeniu, stare propozycje nie są pokazywane jako aktualna wycena. Ustawienia programu i zakończenia nowego cyklu pojawiają się także podczas pracy urządzenia po przejściu do edycji pozostałych. To inny wybór niż Faktycznie uruchomiony program.
+
+W edytorze UI: Programy → Pozwól wskazać faktycznie uruchomiony program oraz Plany → Pokaż sterowanie pozostałymi cyklami. Odpowiedniki YAML: show_running_program: true i show_cycle_controls: true. Domyślnie obie opcje są włączone. Wyłączenie widoczności nie zmienia zatwierdzonych poleceń. Wszystkie dotychczasowe opcje wyglądu i wybierania godzin pozostają dostępne.
+
+### 53.6. Historia i rozliczenia
+
+W Planowaniu zużycia tabela Teraz pracuje pokazuje faktyczny program, start, przewidywany koniec i pozostałe kWh. Ostatnie uruchomienia zawierają również samodzielnie uruchomione urządzenia. W zapisanych planach zachowane są rzeczywiste czasy, faktyczny program i jego poprawki. Dla częściowo wykonanego planu anulowane cykle pozostają w pierwotnym zapisie, a pomiar i rozliczenie kosztu obejmują tylko wykonane urządzenia. Prognoza dla pierwotnego większego zestawu nie jest używana jako porównywalny koszt mniejszej części; brak porównywalnej kwoty pozostaje kreską. Cena zakupu nie jest zmieniana przez opis programu.
+
+Nowa lista runSessions w dashboard-plan.json zachowuje zamrożony profil, wykryte czasy i zwięzłe zmiany programu, bez drugiej kopii surowych pomiarów. Nie ma automatycznego kasowania tych zapisów. Pełna kopia obejmuje je w dashboardState; karta pokazuje ostatnie pięć zakończonych uruchomień, a aplikacja ostatnie dwadzieścia. To limit widoku, nie historii. Brak potwierdzonego końca po zmianie obserwowanego początku jest opisany, bez wymyślonej godziny.
+
+Wymagana aktualizacja aplikacji i integracji HACS do 0.15.13, restart Home Assistant i odświeżenie dashboardu. Konfiguracja pozostaje zgodna, nic nie trzeba usuwać ani ponownie importować. Aktualizacja nie włącza sprzętu sama z siebie. Zmienia sposób zarządzania cyklami i obciążenie w planowaniu; nie zmienia końcowej prognozy PV, uczenia dostawców ani taryfy.
+
+
+Dodatkowe ustawienia edytora UI (sekcja Plany), z odpowiednikami YAML:
+
+| Ustawienie | Domyślnie | Znaczenie |
+| --- | --- | --- |
+| cycle_list_style | simple | Czytelna lista godzin; compact wybiera zwiniętą listę. |
+| cycle_list_expanded | false | Początkowe rozwinięcie wariantu compact. |
+| show_pending_times | true | Daty i godziny kolejnych uruchomień. |
+| show_pending_program | false | Nazwa programu w wierszu przyszłego cyklu. |
+| show_start_now | false | Widoczność przycisku Teraz. |
+| show_remove_cycle | true | Widoczność przycisku Usuń. |
+| hide_form_during_plan | true | Chowanie nieaktywnego formularza podczas realizacji planu. |
+
+Każdą opcję można ustawić formularzem HA, bez wpisywania YAML. Zmiana widoczności nie zmienia zapisanych poleceń. Przyciski Usuń i Zmień plan są świadomą zmianą harmonogramu.
+
+
+Domyślny widok na telefonie: urządzenie i godzina w jednym wierszu, mały znak × usuwa uruchomienie. Przycisk Teraz jest domyślnie schowany (show_start_now: false), dodatkowe objaśnienia również (show_hints: false). Program bieżący i Szczegóły pozostają zwinięte. remove_cycle_style: icon wybiera mały znak ×, text wybiera napis Usuń; opcja jest dostępna w edytorze UI w sekcji Plany. Zapisane własne ustawienia widoczności mają pierwszeństwo przed nowymi domyślnymi.

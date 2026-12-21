@@ -11,7 +11,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .api import device_schedule
 from .const import CONF_URL, CONF_TOKEN
 _LOGGER = logging.getLogger(__name__)
-TERMINAL = {"sent", "failed", "missed", "uncertain", "cancelled"}
+TERMINAL = {"sent", "failed", "missed", "uncertain", "cancelled", "manual", "blocked"}
 
 
 def utc_ms():
@@ -65,6 +65,10 @@ class PlanExecutor:
         watch = result.get("autoWatch") or {}
         if watch.get("id") in self.data["blockedAuto"]:
             watch["active"] = False
+        for cycle in execution.get("cycles", []):
+            local = self.data["commands"].get(str(execution.get("planId"))+"|"+str(cycle.get("key")))
+            if local and local.get("status") == "held":
+                cycle.update(status="blocked", message="Zmiana niepotwierdzona. Ponów operację lub przelicz pozostałe cykle.")
         result["executorStatus"] = self.status()
         return result
 
@@ -77,7 +81,7 @@ class PlanExecutor:
         event = {"action": "event", "plan_id": command["planId"], "cycle_key": command["key"], "status": command["status"], "at": command.get("at", self.now())}
         self.data["receipts"].append(event)
 
-    async def async_accept(self, state):
+    async def async_accept(self, state, *, cycle_change=None):
         watch = copy.deepcopy(state.get("autoWatch")) if isinstance(state, dict) else None
         if watch and watch.get("id") in self.data["blockedAuto"]:
             watch["active"] = False
@@ -127,7 +131,7 @@ class PlanExecutor:
                 if current and current.get("planId") == execution.get("planId"):
                     self.data["plan"] = None
                     for command in self.data["commands"].values():
-                        if command["status"] == "pending":
+                        if command["status"] in ("pending", "held"):
                             command["status"] = "cancelled"
                     await self._save()
                     self._schedule()
@@ -143,25 +147,25 @@ class PlanExecutor:
                 raise ValueError("Powielony cykl")
             for cycle in cycles:
                 existing = self.data["commands"].get(execution["planId"] + "|" + cycle["key"])
-                if existing and existing["status"] == "pending" and existing["start"] <= self.now() + 900000 and cycle["start"] != existing["start"]:
+                if existing and existing["status"] == "pending" and existing["start"] <= self.now() + 900000 and cycle["start"] != existing["start"] and cycle["key"] != cycle_change:
                     raise ValueError("Nie wolno przesuwać startu w ostatnich 15 minutach")
             active_keys = set()
             for cycle in cycles:
                 identity = execution["planId"] + "|" + cycle["key"]
                 active_keys.add(identity)
                 existing = self.data["commands"].get(identity)
-                if existing and existing["status"] != "pending":
+                if existing and existing["status"] != "pending" and not (existing["status"] == "held" and (cycle["key"] == cycle_change or cycle.get("status") in ("manual", "blocked", "cancelled"))):
                     continue
-                if existing and existing["start"] <= self.now() + 900000 and cycle["start"] != existing["start"]:
+                if existing and existing["start"] <= self.now() + 900000 and cycle["start"] != existing["start"] and cycle["key"] != cycle_change:
                     raise ValueError("Nie wolno przesuwać startu w ostatnich 15 minutach")
                 status = cycle.get("status", "pending")
-                self.data["commands"][identity] = {"planId": execution["planId"], "key": cycle["key"], "entity": cycle["switchEntity"], "start": cycle["start"], "end": cycle["end"], "status": status if status in TERMINAL or status == "dispatching" else "pending", "at": cycle.get("commandAt")}
+                self.data["commands"][identity] = {"planId": execution["planId"], "key": cycle["key"], "entity": cycle["switchEntity"], "start": cycle["start"], "end": cycle["end"], "status": status if status in TERMINAL or status == "dispatching" else "pending", "at": cycle.get("commandAt"), "powerEntity": cycle.get("powerEntity"), "startThresholdW": cycle.get("startThresholdW", 10)}
             for identity, command in self.data["commands"].items():
                 if identity not in active_keys and command["status"] == "pending":
                     command["status"] = "cancelled"
             # Keep recent execution identities across app responses and HA restarts.
             self.data["commands"] = dict(list(self.data["commands"].items())[-200:])
-            self.data["monitoring"] = self.data["monitoring"] or any(c.get("status") in ("sent", "uncertain") for c in execution["cycles"])
+            self.data["monitoring"] = self.data["monitoring"] or any(c.get("status") in ("sent", "uncertain", "manual") for c in execution["cycles"])
             self.data["plan"] = copy.deepcopy(execution)
             self.data["watermark"] = max(self.data["watermark"], execution.get("createdAt", 0))
             self.data["receipts"] = [e for e in self.data["receipts"] if e.get("plan_id") == execution["planId"]]
@@ -170,6 +174,17 @@ class PlanExecutor:
             except Exception:
                 self.data = previous_data
                 raise
+            self._schedule()
+
+    async def async_hold_cycle(self, plan_id, cycle_key):
+        """Stop a local timer before a user edit crosses the network. A failed edit stays held."""
+        async with self.lock:
+            command = self.data["commands"].get(str(plan_id) + "|" + str(cycle_key))
+            if not command or command["status"] not in ("pending", "held", "blocked"):
+                raise ValueError("Ten cykl już wystartował albo nie oczekuje na uruchomienie.")
+            command["status"] = "held"
+            self.data["message"] = "Wstrzymano ten cykl na czas zmiany."
+            await self._save()
             self._schedule()
 
     def _schedule(self):
@@ -186,24 +201,24 @@ class PlanExecutor:
             at = max(self.now() + (100 if getattr(self.hass, "is_running", True) else 10000), min(pending))
             self.cancel_timer = async_track_point_in_utc_time(self.hass, self.async_due, datetime.fromtimestamp(at / 1000, timezone.utc))
 
-    async def async_cancel(self):
+    async def async_cancel(self, *, queue_receipt=True):
         async with self.lock:
             watch = self.data.get("watch")
             if watch:
                 self.data["blockedAuto"] = (self.data["blockedAuto"] + [watch["id"]])[-200:]
-                self.data["receipts"].append({"action": "cancel", "watch_id": watch["id"]})
+                if queue_receipt: self.data["receipts"].append({"action": "cancel", "watch_id": watch["id"]})
             if self.data["autoSetup"]:
                 identity = self.data["autoSetup"]["id"]
                 self.data["blockedAuto"] = (self.data["blockedAuto"] + [identity])[-200:]
-                self.data["receipts"].append({"action": "cancel", "auto_id": identity})
+                if queue_receipt: self.data["receipts"].append({"action": "cancel", "auto_id": identity})
                 self.data["autoSetup"] = None
             if self.data["plan"]:
                 self.data["blockedPlans"] = (self.data["blockedPlans"] + [self.data["plan"]["planId"]])[-200:]
-                self.data["receipts"].append({"action": "cancel", "plan_id": self.data["plan"]["planId"]})
+                if queue_receipt: self.data["receipts"].append({"action": "cancel", "plan_id": self.data["plan"]["planId"]})
             self.data["plan"] = None
             self.data["watch"] = None
             for c in self.data["commands"].values():
-                if c["status"] == "pending":
+                if c["status"] in ("pending", "held"):
                     c["status"] = "cancelled"
             self.data["message"] = "Anulowano przyszłe polecenia."
             await self._save()
@@ -224,8 +239,19 @@ class PlanExecutor:
                 if command["status"] != "pending" or command["start"] > self.now():
                     continue
                 state = self.hass.states.get(command["entity"])
+                power = self.hass.states.get(command.get("powerEntity")) if command.get("powerEntity") else None
+                already_running = False
+                try:
+                    unit = power.attributes.get("unit_of_measurement")
+                    watts = float(power.state) * (1000 if unit == "kW" else 1)
+                    read_at = (getattr(power, "last_reported", None) or power.last_updated).timestamp()*1000
+                    already_running = unit in ("W", "kW") and math.isfinite(watts) and 0 <= self.now()-read_at <= 180000 and watts >= command["startThresholdW"]
+                except (AttributeError, TypeError, ValueError):
+                    pass
                 if self.now() - command["start"] > 120000:
                     command["status"] = "missed"
+                elif already_running:
+                    command["status"] = "blocked"
                 elif state is None or state.state not in ("on", "off"):
                     command["status"] = "failed"
                 else:

@@ -7,7 +7,9 @@ export const CARD_DEFAULTS={
  device_button_height:36,device_color:'#85b866',auto_color:'#b992df',auto_active_color:'#b992df',
  washer_finish_style:'compact',washer_finish_position:'below_programs',show_washer_finish:true,show_unselected_programs:false,
  card_style:'standard',card_padding:12,card_radius:12,show_auto_button:true,
- show_mode_labels:true,show_hints:true,show_execution_history:true,alternatives_expanded:false,
+ show_mode_labels:true,show_hints:false,show_execution_history:true,alternatives_expanded:false,
+ cycle_list_style:'simple',cycle_list_expanded:false,show_pending_times:true,show_pending_program:false,show_start_now:false,show_remove_cycle:true,remove_cycle_style:'icon',hide_form_during_plan:true,
+ show_running_program:true,show_cycle_controls:true,
  show_now_plan:true,show_cheap_plan:true,show_peak_plan:true
 };
 export const CARD_GROUPS={
@@ -16,6 +18,16 @@ export const CARD_GROUPS={
 };
 const field=(key,group,label,type='boolean',extra={})=>({key,group,label,type,...extra});
 export const CARD_FIELDS=[
+ field('cycle_list_style','plans','Lista pozostałych uruchomień','select',{choices:{simple:'Czytelna lista',compact:'Zwinięta lista'}}),
+ field('cycle_list_expanded','plans','Domyślnie rozwiń zwiniętą listę'),
+ field('show_pending_times','plans','Godziny pozostałych uruchomień'),
+ field('show_pending_program','plans','Nazwa programu przy kolejnym cyklu'),
+ field('remove_cycle_style','plans','Usuwanie uruchomienia','select',{choices:{icon:'Mały znak ×',text:'Przycisk Usuń'}}),
+ field('show_start_now','plans','Przycisk Teraz przy cyklu'),
+ field('show_remove_cycle','plans','Przycisk Usuń przy cyklu'),
+ field('hide_form_during_plan','plans','Ukryj formularz, gdy plan jest aktywny'),
+ field('show_running_program','programs','Pozwól wskazać faktycznie uruchomiony program'),
+ field('show_cycle_controls','plans','Pokaż sterowanie pozostałymi cyklami'),
  field('entry_id','basics','Instalacja PV Lab','entry',{help:'Przy jednej integracji pozostaw wybór automatyczny.'}),
  field('title','basics','Tytuł karty','text'),field('show_header','basics','Pokaż nagłówek'),
  field('layout','appearance','Układ','select',{choices:{compact:'Kompaktowy',full:'Pełny'}}),

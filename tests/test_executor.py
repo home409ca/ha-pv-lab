@@ -172,3 +172,63 @@ class ExecutorTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(self.executor.data["watch"]["active"])
         self.assertFalse(self.executor.present(state)["autoWatch"]["active"])
         self.assertTrue(any(e.get("watch_id") == "watch" for e in self.executor.data["receipts"]))
+
+    async def test_edit_remaining_stops_old_timers_without_cancelling_the_next_plan_by_late_receipt(self):
+        plan = self.plan(count=2)
+        await self.executor.async_accept(plan)
+        await self.executor.async_cancel(queue_receipt=False)
+        self.assertEqual(self.executor.data["receipts"], [])
+        await self.executor.async_accept(plan)
+        self.at += 60000
+        await self.executor.async_due()
+        self.service.assert_not_awaited()
+
+    async def test_user_change_holds_a_cycle_across_failure_and_restart_until_explicit_reply(self):
+        plan = self.plan()
+        await self.executor.async_accept(plan)
+        key = plan["execution"]["cycles"][0]["key"]
+        await self.executor.async_hold_cycle("p", key)
+        await self.executor.async_accept(plan)
+        self.assertEqual(self.executor.data["commands"]["p|"+key]["status"], "held")
+        await self.executor.async_stop()
+        self.executor = self.new()
+        await self.executor.async_setup()
+        self.at += 60000
+        await self.executor.async_due()
+        self.service.assert_not_awaited()
+
+    async def test_explicit_start_now_can_change_one_near_term_cycle_and_dispatches_only_once(self):
+        plan = self.plan(count=2)
+        await self.executor.async_accept(plan)
+        key = plan["execution"]["cycles"][0]["key"]
+        await self.executor.async_hold_cycle("p", key)
+        changed = copy.deepcopy(plan)
+        changed["execution"]["revision"] = 2
+        changed["execution"]["cycles"][0]["start"] = self.at+5000
+        changed["execution"]["cycles"][0]["end"] += 5000-60000
+        await self.executor.async_accept(changed, cycle_change=key)
+        self.at += 5000
+        await self.executor.async_due()
+        self.assertEqual(self.service.await_count, 1)
+        await self.executor.async_due()
+        self.assertEqual(self.service.await_count, 1)
+
+    async def test_detected_manual_or_blocked_cycles_are_never_dispatched(self):
+        for status in ("manual", "blocked"):
+            plan = self.plan()
+            plan["execution"]["cycles"][0]["status"] = status
+            await self.executor.async_accept(plan)
+            self.at += 60000
+            await self.executor.async_due()
+        self.service.assert_not_awaited()
+
+    async def test_fresh_actual_power_prevents_a_duplicate_switch_signal_at_dispatch_time(self):
+        plan = self.plan()
+        plan["execution"]["cycles"][0].update(powerEntity="sensor.power", startThresholdW=10)
+        power = types.SimpleNamespace(state="300", attributes={"unit_of_measurement":"W"}, last_updated=self.module.datetime.fromtimestamp((self.at+60000)/1000, self.module.timezone.utc))
+        self.hass.states.get = lambda entity: power if entity=="sensor.power" else types.SimpleNamespace(state="on")
+        await self.executor.async_accept(plan)
+        self.at += 60000
+        await self.executor.async_due()
+        self.service.assert_not_awaited()
+        self.assertTrue(any(c["status"]=="blocked" for c in self.executor.data["commands"].values()))

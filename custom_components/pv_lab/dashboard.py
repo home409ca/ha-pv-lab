@@ -40,7 +40,13 @@ async def ws_entries(hass, connection, msg):
 @websocket_api.websocket_command({
     vol.Required("type"): "pv_lab/device_schedule",
     vol.Required("entry_id"): str,
-    vol.Required("action"): vol.In(["status", "preview", "approve", "cancel", "mode", "auto", "auto_continuous"]),
+    vol.Required("action"): vol.In(["status", "preview", "approve", "cancel", "mode", "auto", "auto_continuous", "edit_remaining", "running_program", "skip_cycle", "start_cycle"]),
+    vol.Optional("device_id"): vol.In(["pralka", "zmywarka"]),
+    vol.Optional("session_id"): str,
+    vol.Optional("cycle_key"): str,
+    vol.Optional("plan_id"): str,
+    vol.Optional("profile_id"): str,
+    vol.Optional("variant"): vol.In(["typical", "mean", "maximum"]),
     vol.Optional("execution_schema"): vol.In([1]),
     vol.Optional("mode"): vol.In(["fixed", "flexible", "finish"]),
     vol.Optional("enabled"): bool,
@@ -66,9 +72,13 @@ async def ws_schedule(hass, connection, msg):
         executor = getattr(coordinator, "executor", None)
         if executor and (msg["action"] == "cancel" or msg["action"] == "auto" and msg.get("enabled") is False):
             await executor.async_cancel()
+        if executor and msg["action"] == "edit_remaining":
+            await executor.async_cancel(queue_receipt=False)
+        if executor and msg["action"] in ("skip_cycle", "start_cycle"):
+            await executor.async_hold_cycle(msg.get("plan_id"), msg.get("cycle_key"))
         result = await device_schedule(async_get_clientsession(hass), coordinator.entry.data[CONF_URL], coordinator.entry.data[CONF_TOKEN], request)
         if executor:
-            await executor.async_accept(result)
+            await executor.async_accept(result, cycle_change=msg.get("cycle_key") if msg["action"] in ("skip_cycle", "start_cycle") else None)
             result = executor.present(result)
         if request is not None:
             coordinator.data = {**(coordinator.data or {}), "devicePlanning": result}

@@ -61,3 +61,15 @@ test('cancelled monitoring record cannot freeze planning; quick deadline choices
 test('physical completion refresh preserves an unsaved next-cycle selection',async()=>{
  const c=card();c._entry='test';c._dirty=true;c._request.counts.pralka=2;c._request.washer_finish_by='15:30';c.call=async()=>({completedAt:123,blocksPlanning:false,defaults:{counts:{pralka:0,zmywarka:0}},proposals:[],references:[]});await c.status();assert.equal(c._request.counts.pralka,2);assert.equal(c._request.washer_finish_by,'15:30');assert.equal(c._dirty,true);
 });
+
+test('flexible cycle controls are compact and collapsed; current programme editor is separate from future programme',()=>{
+ const now=Date.now(),state={capabilities:{washer_finish_window:true,flexible_cycles:true},blocksPlanning:true,runSessions:[{id:'run',deviceId:'pralka',start:now-600000,program:{profileId:'a',variant:'typical',label:'Ciemne'}}],activity:{devices:[{id:'pralka',running:true,blockedUntil:now+3600000,remainingKWh:.4}]},execution:{planId:'p',enabled:true,mode:'flexible',cycles:[{key:'pralka_2',deviceId:'pralka',name:'Drugie pranie',status:'pending',start:now+3600000}]}};
+ const c=card({cycle_list_style:'compact',show_start_now:true},state),html=c.shadowRoot.innerHTML;assert.match(html,/id="edit-remaining"/);assert.match(html,/<details id="remaining-list" >|<details id="remaining-list">/);assert.match(html,/data-running-program="run"/);assert.match(html,/data-cycle-start="pralka_2" disabled/);assert.doesNotMatch(html,/data-program="pralka"/);
+ c._state={...state,editingRemaining:true,blocksPlanning:false};c.render();assert.match(c.shadowRoot.innerHTML,/data-program="pralka"/);assert.match(c.shadowRoot.innerHTML,/Ile cykli chcesz jeszcze wykonać/);
+ c.setConfig({...c._config,show_running_program:false,show_cycle_controls:false});assert.doesNotMatch(c.shadowRoot.innerHTML,/id="edit-remaining"|data-running-program=/);
+});
+
+test('phone defaults keep one-line rows with only remove; advanced actions and inactive form are hidden',()=>{
+ const c=card({},{capabilities:{flexible_cycles:true},blocksPlanning:true,execution:{planId:'p',enabled:true,mode:'flexible',cycles:[{key:'a',deviceId:'zmywarka',name:'Zmywarka',status:'pending',start:Date.now()+3600000,end:Date.now()+7200000}]}}),html=c.shadowRoot.innerHTML;
+ assert.doesNotMatch(html,/data-cycle-start=|id="preview"|data-range=/);assert.match(html,/data-cycle-skip="a"/);assert.match(html,/remove-mark/);assert.match(html,/remaining-label\{flex-direction:row/);assert.equal(c._config.show_pending_program,false);assert.equal(c._config.show_hints,false);
+});

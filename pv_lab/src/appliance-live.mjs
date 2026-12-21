@@ -42,9 +42,9 @@ export function liveApplianceSnapshot(state,c,input,library,now=Date.now()){
   const overrun=!!run&&predictedEnd<=now;
   if(overrun)predictedEnd=Math.ceil((now+15*MINUTE)/STEP)*STEP;
   const blockedUntil=status==='idle'?now:status==='unknown'?Math.max(now+15*MINUTE,anchor+d.detection.maxDurationMinutes*MINUTE):run?Math.max(predictedEnd,(s.idleSince??0)+d.detection.idleMinutes*MINUTE):Math.max(now,(s.idleSince??now)+d.detection.idleMinutes*MINUTE);
-  return {id:d.id,name:d.name,powerEntity:d.powerEntity,status,running:run&&fresh?true:status==='idle'?false:null,powerW:fresh?s.w:null,readAt:s?.lastGoodAt??null,validUntil:s?.lastGoodAt!==undefined?s.lastGoodAt+freshMs:null,startedAt:run?.startedAt??null,observedSince:run?.anchorAt??null,predictedEnd,blockedUntil,estimateSource:curve.source,uncertain:status!=='idle',overrun,historyError:s?.historyError||null,idleSince:s?.idleSince??null,idleSource:s?.idleSource||s?.source||'bieżąca obserwacja',historyCheckedAt:s?.historyCheckedAt??null,curve:run&&fresh?{...curve,start:anchor,end:blockedUntil,currentW:s.w}:null};
+  return {id:d.id,name:d.name,powerEntity:d.powerEntity,status,running:run&&fresh?true:status==='idle'?false:null,powerW:fresh?s.w:null,readAt:s?.lastGoodAt??null,validUntil:s?.lastGoodAt!==undefined?s.lastGoodAt+freshMs:null,activeMinutes:(run?.activeMs||0)/MINUTE,startedAt:run?.startedAt??null,observedSince:run?.anchorAt??null,predictedEnd,blockedUntil,estimateSource:curve.source,uncertain:status!=='idle',overrun,historyError:s?.historyError||null,idleSince:s?.idleSince??null,idleSource:s?.idleSource||s?.source||'bieżąca obserwacja',historyCheckedAt:s?.historyCheckedAt??null,curve:run&&fresh?{...curve,start:anchor,end:blockedUntil,currentW:s.w}:null};
  });
- return {at:now,devices,key:JSON.stringify(devices.map(d=>[d.powerEntity,d.status,d.startedAt,d.observedSince,d.predictedEnd,Math.ceil(d.blockedUntil/STEP)*STEP,d.curve?.source,d.curve?.wh?null:Math.round((d.powerW||0)/100)]))};
+ return {at:now,devices,key:JSON.stringify(devices.map(d=>[d.powerEntity,d.status,d.startedAt,d.observedSince,d.predictedEnd,Math.ceil(d.blockedUntil/STEP)*STEP,d.actualProgram,d.curve?.source,d.curve?.wh?null:Math.round((d.powerW||0)/100)]))};
 }
 // Recorder's first row can be the held state at the beginning of the range.
 // A later attribute update does not interrupt unchanged exact zero power.
@@ -75,14 +75,16 @@ export class ApplianceLive {
 }
 
 // Choosing a shorter programme for the NEXT cycle cannot shorten the cycle already running.
-export function executionActivity(live,c,input,library,executions,now=Date.now()){
+export function executionActivity(live,c,input,library,executions,now=Date.now(),sessions=[]){
  const view=live.snapshot(c,input,library,now);
  view.devices=view.devices.map(d=>{
   if(d.running!==true)return d;
-  const e=executions.find(e=>e?.plannerInput&&e.library&&e.cycles.some(c=>c.powerEntity===d.powerEntity&&['sent','uncertain'].includes(c.status)&&!['completed','not_started'].includes(c.observedStatus)&&Number.isFinite(d.startedAt??d.observedSince)&&(d.startedAt??d.observedSince)>=(c.commandAt??c.start)-120000&&(d.startedAt??d.observedSince)<=(c.commandAt??c.start)+900000));
+  const session=sessions.find(r=>!r.end&&!r.closedAt&&r.powerEntity===d.powerEntity&&Math.abs(r.start-(d.startedAt??d.observedSince))<=120000);
+  if(session?.program?.curve){const p=session.program,anchor=session.start,overrun=anchor+p.curve.duration<=now,predictedEnd=overrun?Math.ceil((now+15*MINUTE)/STEP)*STEP:anchor+p.curve.duration,blockedUntil=Math.max(predictedEnd,(d.idleSince??0)+c.appliances.find(a=>a.powerEntity===d.powerEntity).detection.idleMinutes*MINUTE),curve={...p.curve,start:anchor,end:blockedUntil,currentW:d.powerW||0};return {...d,predictedEnd,blockedUntil,overrun,actualProgram:p.label,estimateSource:'faktyczny program: '+p.label,remainingKWh:runningWh(curve,now,blockedUntil)/1000,curve};}
+  const e=executions.find(e=>e?.plannerInput&&e.library&&e.cycles.some(c=>c.powerEntity===d.powerEntity&&['sent','uncertain','manual'].includes(c.status)&&!['completed','not_started'].includes(c.observedStatus)&&Number.isFinite(d.startedAt??d.observedSince)&&(d.startedAt??d.observedSince)>=(c.commandAt??c.start)-120000&&(d.startedAt??d.observedSince)<=(c.commandAt??c.start)+900000));
   return e?live.snapshot(c,e.plannerInput,e.library,now).devices.find(p=>p.powerEntity===d.powerEntity)||d:d;
  });
- view.key=JSON.stringify(view.devices.map(d=>[d.powerEntity,d.status,d.startedAt,d.observedSince,d.predictedEnd,Math.ceil(d.blockedUntil/STEP)*STEP,d.curve?.source,d.curve?.wh?null:Math.round((d.powerW||0)/100)]));return view;
+ view.key=JSON.stringify(view.devices.map(d=>[d.powerEntity,d.status,d.startedAt,d.observedSince,d.predictedEnd,Math.ceil(d.blockedUntil/STEP)*STEP,d.actualProgram,d.curve?.source,d.curve?.wh?null:Math.round((d.powerW||0)/100)]));return view;
 }
 
 export function runningWh(curve,from,to){

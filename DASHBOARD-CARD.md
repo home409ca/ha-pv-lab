@@ -340,3 +340,11 @@ Przy co najmniej 40 min pokrycia z ostatnich 45 min, przewidywanej energii co na
 ## 0.10.1 — krótki napis Auto
 
 Przycisk zawsze pokazuje Auto. Tryb opisuje mały napis pod nim, wyrównany do prawej. Zaznaczenie, kolory i kolejność wyłączone → jednorazowe → ciągłe → wyłączone pozostają. W obu aktywnych trybach wybór dni jest szary i zablokowany. Nie trzeba zmieniać YAML.
+
+
+### Elastyczne cykle od 0.15.13
+
+Program bieżący opisuje trwającą pracę, a Zmień plan wycofuje przyszłe timery i otwiera ponowny wybór liczby/programów. Lista godzin jest zwinięta; po rozwinięciu dostępne są Teraz i Usuń. Nowe opcje edytora: show_running_program oraz show_cycle_controls, obie domyślnie true. Nie trzeba zmieniać dotychczasowego YAML. Zaktualizuj aplikację i HACS razem.
+
+
+Domyślny widok mobilny: nazwa i godzina w jednym wierszu, mały × usuwa wpis, aktywny plan chowa formularz dat i obliczeń. W edytorze sekcji Plany włączysz Teraz, nazwę programu, tekstowy przycisk Usuń, rozwijanie listy oraz pozostałe elementy. Pełny przykład YAML: CARD-CONFIG-0.15.13.yaml.

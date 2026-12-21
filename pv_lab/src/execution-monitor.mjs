@@ -15,18 +15,20 @@ export function capturedExecutionCycles(record,config,now=Date.now()){
  }
  return result;
 }
-export function executionBlocksPlanning(state){const e=state?.execution;return !!(e&&!state.cancelledAt&&!e.finishedAt&&e.cycles.some(c=>['pending','dispatching'].includes(c.status)));}
+export function executionBlocksPlanning(state){const e=state?.execution;return !!(e&&!state.cancelledAt&&!e.finishedAt&&e.cycles.some(c=>['pending','blocked','dispatching'].includes(c.status)));}
 export function archiveExecution(state){
  const last=state.execution?{...state.execution,cancelledAt:state.cancelledAt||null}:state.lastExecution||null;
  const previous=[...(state.previousExecutions||[]),state.lastExecution].filter(e=>e&&e.planId!==last?.planId&&!e.finishedAt);
- return {lastExecution:last,previousExecutions:[...new Map(previous.map(e=>[e.planId,e])).values()]};
+ return {runSessions:state.runSessions||[],lastExecution:last,previousExecutions:[...new Map(previous.map(e=>[e.planId,e])).values()]};
 }
 export function syncExecutionRecord(record,execution){
  record.analysisRange??=structuredClone(execution.horizon);
  const estimate=execution.expectedTotal||(execution.cycles.length===1?execution.cycles[0].estimate:null);
  if(estimate&&Number.isFinite(estimate.cost))record.executionForecast={cost:estimate.cost,importKWh:estimate.importKWh??null};
- record.observedCycles=execution.cycles.map(c=>({id:c.key,start:c.actualStart??null,end:c.actualEnd??null,status:c.observedStatus||c.status,message:c.observedMessage||c.message,source:c.observedSource||null,finishWindows:c.finishWindows||null,finishWindowMet:Number.isFinite(c.actualEnd)&&c.finishWindows?.length?c.finishWindows.some(([lo,hi])=>c.actualEnd>=lo&&c.actualEnd<=hi):null}));
- if(execution.cycles.every(c=>c.observedStatus==='completed')){record.confirmedExecuted=true;record.plannedCycles??=structuredClone(record.cycles);for(const c of record.cycles){const actual=execution.cycles.find(x=>x.key===c.id);if(actual){c.start=actual.actualStart;c.end=actual.actualEnd;}}}
+ record.observedCycles=execution.cycles.map(c=>({id:c.key,start:c.actualStart??null,end:c.actualEnd??null,status:c.observedStatus||c.status,message:c.observedMessage||c.message,source:c.observedSource||null,actualProgram:c.actualProgram||null,programChanges:c.programChanges||[],finishWindows:c.finishWindows||null,finishWindowMet:Number.isFinite(c.actualEnd)&&c.finishWindows?.length?c.finishWindows.some(([lo,hi])=>c.actualEnd>=lo&&c.actualEnd<=hi):null}));
+ const done=execution.cycles.every(c=>['failed','missed','cancelled'].includes(c.status)||['completed','not_started'].includes(c.observedStatus)),completed=execution.cycles.filter(c=>c.observedStatus==='completed');
+ if(done&&completed.length){record.plannedCycles??=structuredClone(record.cycles);const original=record.plannedCycles;record.confirmedExecuted=true;record.cycles=completed.map(c=>({...structuredClone(original.find(r=>r.id===c.key)||record.cycles.find(r=>r.id===c.key)),start:c.actualStart,end:c.actualEnd}));if(completed.length<original.length)record.executionForecast={cost:null,importKWh:null,partial:true,note:'Wykonano inny zestaw cykli niż w pierwotnej prognozie. Rozliczenie dotyczy tylko wykonanych.'};}
+
 }
 // Dispatch acknowledgement and physical execution are deliberately independent.
 export function executionRecord(execution,records){
@@ -36,7 +38,7 @@ export function executionRecord(execution,records){
  return matches.length===1?matches[0]:null;
 }
 function completedMatch(c,history,now){
- const at=c.commandAt??c.start,rows=history.filter(h=>h.powerEntity===c.powerEntity&&Number.isFinite(h.start)&&Number.isFinite(h.end)&&h.start>=at-2*M&&h.start<=at+15*M&&h.end>h.start&&h.end<=now);
+ const at=c.actualStart??c.manualAt??c.commandAt??c.start,rows=history.filter(h=>h.powerEntity===c.powerEntity&&Number.isFinite(h.start)&&Number.isFinite(h.end)&&h.start>=at-2*M&&h.start<=at+15*M&&h.end>h.start&&h.end<=now);
  return rows.length===1?rows[0]:null;
 }
 export function observeExecution(state,activity,now=Date.now(),history=[]){
@@ -45,7 +47,7 @@ export function observeExecution(state,activity,now=Date.now(),history=[]){
  if(e.finishedAt&&!archived)return false;
  let changed=false;
  for(const c of e.cycles){
-  if(!['sent','uncertain'].includes(c.status)||c.observedStatus==='completed')continue;
+  if(!['sent','uncertain','manual'].includes(c.status)||c.observedStatus==='completed')continue;
   const completed=completedMatch(c,history,now);
   if(completed){c.actualStart=completed.start;c.actualEnd=completed.end;c.completedAt=now;c.observedStatus='completed';c.observedSource=completed.source||'zapisany cykl z historii mocy';c.observedMessage='Cykl zakończony — potwierdzono zapisanym przebiegiem mocy.';changed=true;continue;}
   if(c.observedStatus==='not_started')continue;
@@ -61,7 +63,7 @@ export function observeExecution(state,activity,now=Date.now(),history=[]){
    c.observedStatus='unknown';c.observedMessage='Brak świeżych pomiarów — zakończenie niepotwierdzone.';changed=true;
   }
  }
- if(state.cancelledAt&&!archived)for(const c of e.cycles)if(c.status==='pending'){c.status='cancelled';changed=true;}
+ if(state.cancelledAt&&!archived)for(const c of e.cycles)if(['pending','blocked'].includes(c.status)){c.status='cancelled';changed=true;}
  const done=e.cycles.every(c=>['failed','missed','cancelled'].includes(c.status)||['completed','not_started'].includes(c.observedStatus));
  if(archived){if(done&&!e.finishedAt){e.finishedAt=now;e.enabled=false;e.auto=false;changed=true;}return changed;}
  // Do not let missing telemetry leave Auto armed indefinitely beyond its consented dates.
@@ -70,7 +72,7 @@ export function observeExecution(state,activity,now=Date.now(),history=[]){
   e.enabled=false;e.auto=false;e.finishedAt=now;e.reviewMessage=done?'Zakończono obserwację planu.':'Zakończenie niepotwierdzone — brak danych.';
   const last=structuredClone(e),watch=state.autoWatch,setup=state.autoSetup;
   const previous=[...(state.previousExecutions||[]),state.lastExecution].filter(x=>x&&x.planId!==last.planId&&!x.finishedAt);
-  Object.assign(state,emptyDashboardPlan(),{execution:null,references:[],lastExecution:last,previousExecutions:previous,completedAt:now,autoWatch:watch,autoSetup:setup?{...setup,active:false}:null,timezone:state.timezone});changed=true;
+  Object.assign(state,state.editingRemaining?{}:emptyDashboardPlan(),{execution:null,references:[],lastExecution:last,previousExecutions:previous,completedAt:now,autoWatch:watch,autoSetup:setup?{...setup,active:false}:null,timezone:state.timezone});changed=true;
  }
  return changed;
 }

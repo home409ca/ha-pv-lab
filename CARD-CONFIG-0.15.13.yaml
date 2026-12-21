@@ -1,0 +1,50 @@
+# PV Lab 0.15.13 — pełna konfiguracja; te opcje są też w edytorze UI HA.
+type: custom:pv-lab-plan-card
+title: "Zaplanuj uruchomienie"
+entry_id: ""
+layout: "compact"
+show_header: true
+max_plans: 3
+show_energy_bar: true
+show_pv_surplus: true
+show_details: true
+show_program_variants: true
+show_program_in_device: false
+show_program_duration: true
+show_program_energy: true
+program_variants_style: "buttons"
+program_variants_position: "below_devices"
+show_reference_plans: true
+show_plan_chart: true
+default_cycles:
+  zmywarka: 0
+  pralka: 0
+device_button_height: 36
+device_color: "#85b866"
+auto_color: "#b992df"
+auto_active_color: "#b992df"
+washer_finish_style: "compact"
+washer_finish_position: "below_programs"
+show_washer_finish: true
+show_unselected_programs: false
+card_style: "standard"
+card_padding: 12
+card_radius: 12
+show_auto_button: true
+show_mode_labels: true
+show_hints: false
+show_execution_history: true
+alternatives_expanded: false
+cycle_list_style: "simple"
+cycle_list_expanded: false
+show_pending_times: true
+show_pending_program: false
+show_start_now: false
+show_remove_cycle: true
+remove_cycle_style: "icon"
+hide_form_during_plan: true
+show_running_program: true
+show_cycle_controls: true
+show_now_plan: true
+show_cheap_plan: true
+show_peak_plan: true
